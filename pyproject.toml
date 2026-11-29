@@ -18,7 +18,7 @@ dev = ["pytest>=7.0", "hypothesis>=6.0", "matplotlib>=3.3", "ruff>=0.4", "mypy>=
 include = ["ais0*"]
 
 [tool.setuptools.dynamic]
-version = {attr = "ais0.__version__"}
+version = {attr = "ais0._version.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
