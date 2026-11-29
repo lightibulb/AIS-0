@@ -1,0 +1,97 @@
+{
+  "_provenance": {
+    "generated_utc": "2026-11-29T08:35:31.725645+00:00",
+    "model_fingerprints": {
+      "exp1": "a0f5d631c4c9cf62812d385d2909d08e860bc1fa1b48e4533f1584e9e84626df",
+      "exp2_t": "0fdeb9575490a0b54db2e20e2734063973644f504b9367c58f510839a5e27fce",
+      "exp2_t_matched": "13a335c75ffe2cb472c3d7df17ba473405342a5d7bec29b7f408e9b412ceefa4",
+      "exp3": "3ae9d0df954431f935bbe4a6d170b436f7df2edb5dc8e5e79aa45baf9d49448e"
+    },
+    "p11_config_hash": "569d9bcece4c536c0140f937c20e05a69f36dbf88736fbfb3853d5a83c7ee695",
+    "seed": 20261128,
+    "versions": {
+      "ais0": "1.4.0",
+      "numpy": "2.5.4",
+      "python": "3.14.10"
+    }
+  },
+  "exp10_comparison": {
+    "ll_true": -542.2827307841935,
+    "ll_wrong": -646.2022967366586
+  },
+  "exp1_gaussian_baseline": {
+    "emp_cov": [
+      [
+        1.0335974653517932,
+        0.3000555717307634
+      ],
+      [
+        0.3000555717307634,
+        0.47874769679313284
+      ]
+    ],
+    "emp_mean": [
+      0.012747985698836341,
+      0.00047496027340596304
+    ],
+    "theo_cov": [
+      [
+        1.0,
+        0.3
+      ],
+      [
+        0.3,
+        0.5
+      ]
+    ],
+    "theo_mean": [
+      0.0,
+      0.0
+    ]
+  },
+  "exp2_heavy_tail": {
+    "gaussian_drop": 203.9042514789336,
+    "matched_cov_equal": true,
+    "matched_variance_gaussian_drop": 185.9215702155385,
+    "matched_variance_studentt_drop": 11.04004330711956,
+    "note": "unmatched: Var(t)=3, Var(g)=1",
+    "studentt_drop": 9.813969997792924
+  },
+  "exp3_hetero": {
+    "var_high_q": 1.135050145447663,
+    "var_low_q": 0.34080400259718296
+  },
+  "exp4_rho_+0.6": {
+    "empirical_rho": 0.6143867771330759,
+    "theoretical_rho": 0.6
+  },
+  "exp4_rho_-0.6": {
+    "empirical_rho": -0.582075061732402,
+    "theoretical_rho": -0.6
+  },
+  "exp5_nonlinear": {
+    "ll_true": 80.15570598794473,
+    "ll_wrong_linear": -23492.05211318138
+  },
+  "exp6_misspec": {
+    "ll_gaussian_wrong": -2199.119426555482,
+    "ll_studentt_true": -1779.290296149346,
+    "matched_ll_gaussian_wrong": -1393.111338408303,
+    "matched_ll_studentt_true": -1236.6657437675585
+  },
+  "exp7_scale": {
+    "lp_dim0_unit": -9.245632345391481,
+    "lp_dim1_unit": -8.745632845391482
+  },
+  "exp8_degeneracy": {
+    "msg": "matrix is not positive definite (eigenvalues: [0.0, 2.0])",
+    "rejected": true
+  },
+  "exp9_reliability": {
+    "coverage_2sigma": 0.951
+  },
+  "p11_integration": {
+    "fully_obs_rows": 60,
+    "max_mean_err": 0.0
+  }
+}

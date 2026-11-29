@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ais0"
+description = "AIS-0: ground-truth-first synthetic data (P1.1), observation models (P1.2), AR(1) temporal noise (P1.3), hierarchical speaker baselines (P1.4)"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = ["numpy>=1.20"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.3"]
+dev = ["pytest>=7.0", "hypothesis>=6.0", "matplotlib>=3.3", "ruff>=0.4", "mypy>=1.5"]
+
+[tool.setuptools.packages.find]
+include = ["ais0*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ais0.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"examples/*" = ["E402"]
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true
+follow_imports = "silent"
+exclude = "(tests|examples|tools)/"

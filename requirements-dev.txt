@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=7.0
+hypothesis>=6.0
+matplotlib>=3.3
+ruff>=0.4
+mypy>=1.5

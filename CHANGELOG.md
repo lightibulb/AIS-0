@@ -1,0 +1,92 @@
+# Changelog
+## 1.4.0 — P1.4 hierarchical speaker baselines; full audit remediation
+### Added
+- `ais0/hierarchical/`: generator, Bayesian shrinkage estimator, exact-EM
+  ML/REML variance components, robust speaker-level IRLS, diagnostics,
+  12 experiments, demo, runner, and tests.
+- `tools/verify_snapshot.py --strict` (detects unlisted additive drift).
+- CI covers P1.4 runner/demo/-O guard/wheel import/artifact upload; committed
+  manifest is verified strictly BEFORE and AFTER evidence regeneration.
+### Fixed
+- Version/changelog/README/pyproject now describe P1.4 (no stale deferrals).
+- `MANIFEST.sha256` is version-controlled and regenerated; demos write to
+  `dist/evidence` in CI so committed artifacts are never mutated.
+- REML is true restricted-likelihood EM (flat prior on mu); `log_likelihood`
+  is the full-data marginal objective; `ll_history` exposes monotonicity.
+- Unified AR(1) covariance semantics (R = stationary); `ar1_Q` requires
+  `ar1_A`; `ar1_phi` requires diagonal R; heavy-tail + AR(1) rejected.
+- PSD B/W accepted by the known-covariance estimator with recorded
+  regularization; partial-row drops are reported; robust estimator records
+  real regularization info; unused imports / dead code removed (ruff clean).
+- Effective-information trace handles vector inputs; calibration uses
+  `dataclasses.replace`; plot reuses precomputed experiments.
+
+## 1.3.0 — P1.3 AR(1) temporal noise; audit remediation (M1-M8, N1-N10)
+
+### Added
+- `ais0/temporal/`: `ScalarAR1`, `MultivariateAR1`, `require_stable`,
+  `lyapunov_solve`, innovation diagnostics, and `AR1GaussianObservation`.
+  Q is INNOVATION covariance; P solves `P = A P A^T + Q`. Unstable A rejected.
+- `P13_README.md` documenting the Q/P distinction, joint-vs-conditional
+  likelihood, the no-`row_mask` contract, and effective sample size.
+- `tests/test_temporal_*.py` (scalar, multivariate, likelihood, diagnostics,
+  12 experiments, P1.1/P1.2 integration) and `tests/run_p13_tests.py`.
+- `examples/demo_p13.py`: 12 controlled experiments + diagnostics plot.
+- `tests/test_repo_hygiene.py`: a pytest gate for version/changelog consistency,
+  dependency-list agreement, CI coverage, compilation, and E401-class imports.
+
+### Fixed
+- M1/M2/M3: version bumped to 1.3.0; changelog and README now describe P1.3;
+  AR(1) is no longer listed as deferred.
+- M4: `P13_README.md` added.
+- M5/C6: P1.3 evidence lives in `artifacts/p13_summary.json` (version-controlled
+  and hashed); the `.tmp/` scratch directory is removed and excluded.
+- M6/M8: CI runs `run_p13_tests.py`, `demo_p13.py`, the P1.3 `-O` guard, uploads
+  `p13_summary.json`, and the wheel test imports `ais0.temporal` as well.
+- M7: `tests/test_demos.py` smoke-tests all three demos and asserts P1.3
+  provenance and headline results.
+- N1: `requirements-dev.txt` restored `hypothesis` (it had drifted out of sync
+  with the `pyproject` dev extra, silently disabling property tests).
+- N2: `tests/test_properties.py` uses `try/except ImportError` + `skipif` so the
+  always-on randomised tests run even when hypothesis is absent.
+- N3: six `import os, sys` statements split (E401) — `ruff check .` was failing.
+- N4: `.tmp/` added to `.gitignore` and to the snapshot exclusion set.
+- N5: `demo_p13` records model fingerprints, matching its docstring claim.
+- N6/N7/N10: P12_README, package description and `ais0/__init__` docstrings
+  updated for the three-phase scope.
+- N9: `log_likelihood_initial_only` / `log_likelihood_conditional_only` now
+  apply the same finiteness and shape guards as `log_likelihood`.
+
+## 1.2.0 — P1.2 audit remediation (A1-A5, B1-B7, C1-C6)
+
+### Breaking
+- `HeteroscedasticGaussianObservation` requires `len(latent) == len(q)` exactly;
+  use `window(start, stop)` for sub-ranges.
+- `log_likelihood(row_mask=...)` requires boolean dtype, rejects an empty
+  selection, and rejects non-finite `log_prob` instead of returning NaN.
+- `latent_stack(dataset)` rejects P1.1 datasets with `noise_sigma > 0`
+  (override `allow_p11_noise=True`).
+- All model parameters are copied and write-locked.
+- `check_positive_definite(R, max_cond=..., rtol=...)`: scale-relative
+  tolerances; ill-conditioning reported as such. `check_psd` rejects non-finite
+  and empty input.
+- `additive_H` validates `d` and `output_dims`.
+- `ExponentialObservation.max_log` must be finite and <= 700.
+
+### Added
+- `covariance_eps()` / `covariance_y()` on every model; Student-t
+  `predict_location()`, `has_mean`, `has_covariance`, `UserWarning` for nu <= 1.
+- `covariance_at/covariances/window`, `preserves_correlations`.
+- `require_symmetric`, `model_fingerprint`, `describe()`.
+- Log-linear overflow guard, finiteness checks, `P_z` validation.
+- `tests/test_obs_integrity.py`.
+
+### Changed
+- Experiments 2 and 6 report variance-matched controls; exp8 pins its contract;
+  the Student-t tail test uses nu=6 with a robust scale.
+- `observation_matrix` delegates to `additive_H`.
+- Packaging ships subpackages via `packages.find include=["ais0*"]`.
+
+## 1.1.0 — P1.1 full audit remediation (C1-C3, H1-H5, M1-M6, L1-L6, S1, F00)
+Record schema v2, config deep-copy, strict validation, locked dataset/views,
+peak-normalised shapes, visualiser fixes, packaging/CI, snapshot tooling.

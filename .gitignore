@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.tmp/
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+artifacts/*.png
+examples/*.png
+.ais0-backup-*.tar.gz
+.ais0-last-backup
+.ais0-verify.log

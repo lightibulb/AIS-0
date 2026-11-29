@@ -1,0 +1,2 @@
+# Runtime only. Plotting is an optional extra: pip install -e ".[plot]"
+numpy>=1.20

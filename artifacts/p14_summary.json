@@ -1,0 +1,133 @@
+{
+  "_provenance": {
+    "generated_utc": "2026-11-29T08:36:05.650161+00:00",
+    "is_synthetic": true,
+    "phase": "P1.4",
+    "seed": 20261128,
+    "versions": {
+      "ais0": "1.4.0",
+      "numpy": "2.5.4",
+      "python": "3.14.10"
+    }
+  },
+  "experiments": {
+    "exp10_model_misspecification": {
+      "reml_B_err": 0.4556769499464344,
+      "reml_mu_err": 0.4615722972919385,
+      "robust_B_err": 0.06981154953660673,
+      "robust_mu_err": 0.23735609956760595
+    },
+    "exp11_posterior_calibration": {
+      "interpretation_note": "Reports repeated-simulation coverage when evaluated against true theta_s; distinguish model-assumed posterior credible coverage from frequentist repetition coverage.",
+      "mean_coverage": 0.8920000000000001,
+      "n_replications": 60,
+      "nominal_level": 0.9,
+      "std_coverage_across_replications": 0.05766060841434007
+    },
+    "exp12_population_shift": {
+      "mae_with_shifted_prior": 0.39901503684226025,
+      "mae_with_unshifted_prior": 1.0859444293656182
+    },
+    "exp1_known_scalar_hierarchy": {
+      "B_frob_err": 0.372604947062264,
+      "R_frob_err": 0.011269337527429313,
+      "W_frob_err": 0.04115780765051824,
+      "converged": true,
+      "mu_err": 0.21669043831261003
+    },
+    "exp2_posterior_shrinkage": {
+      "mean_posterior_var": 0.265625,
+      "posterior_mse": 0.16105167961158465,
+      "raw_mse": 0.4798179678200547
+    },
+    "exp3_repeated_obs_one_session": {
+      "floor_bounded_by_W_plus_B": true,
+      "posterior_var_by_obs_count": {
+        "1": 0.6428571428571429,
+        "200": 0.44598337950138495,
+        "25": 0.45652173913043487,
+        "5": 0.49999999999999994
+      }
+    },
+    "exp4_independent_session_accumulation": {
+      "monotone_decrease": true,
+      "posterior_var_by_session_count": {
+        "1": 0.3984962406015037,
+        "15": 0.042298483639265756,
+        "2": 0.24882629107981225,
+        "5": 0.11699779249448124
+      }
+    },
+    "exp5_unequal_session_lengths": {
+      "var_n1_session": 0.7058823529411764,
+      "var_n50_session": 0.3055555555555555
+    },
+    "exp6_correlated_ar1_noise": {
+      "ar1_aware_post_var": 0.15260454878943508,
+      "iid_assumed_post_var": 0.09774436090225565
+    },
+    "exp7_variance_recovery_by_sample_size": {
+      "20": {
+        "B_err": 0.5210730491442819,
+        "R_err": 0.03594949190295271,
+        "W_err": 0.04898392520610456,
+        "boundary_flags": []
+      },
+      "5": {
+        "B_err": 0.29034766992689476,
+        "R_err": 0.01906561553622166,
+        "W_err": 0.010028134175750492,
+        "boundary_flags": []
+      },
+      "60": {
+        "B_err": 0.004246040179602284,
+        "R_err": 0.004174693464273016,
+        "W_err": 0.05364402430294657,
+        "boundary_flags": []
+      }
+    },
+    "exp8_identifiability_failure": {
+      "design_rank_bound": 20,
+      "findings": [
+        "At most 1 session per speaker (J<=1): speaker effect a_s and session effect w_{sj} are confounded."
+      ],
+      "max_obs_per_session": 10,
+      "n_speakers": 20,
+      "session_counts_per_speaker": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "status": {
+        "between_speaker_B": "identifiable",
+        "population_mean": "identifiable",
+        "residual_R": "identifiable",
+        "within_session_W": "non_identifiable"
+      },
+      "total_sessions": 20
+    },
+    "exp9_feature_covariance": {
+      "B_frob_err_diag": 1.0270513019993406,
+      "B_frob_err_full": 0.2757111667605258
+    },
+    "is_synthetic": true,
+    "seed": 20261128
+  }
+}
