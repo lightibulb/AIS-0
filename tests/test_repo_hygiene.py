@@ -83,15 +83,14 @@ def test_ci_covers_every_phase():
                   "tests/run_p13_tests.py", "tests/run_p14_tests.py",
                   "examples/demo_p12.py", "examples/demo_p13.py", "examples/demo_p14.py",
                   "ais0.temporal", "ais0.hierarchical",
-                  "p12_summary.json", "p13_summary.json", "p14_summary.json",
-                  "--strict"):
+                  "p12_summary.json", "p13_summary.json", "p14_summary.json", "--strict"):
         assert token in ci, "CI does not reference {}".format(token)
     for fn in sorted(os.listdir(os.path.join(ROOT, "tests"))):
         if fn.startswith("run_p") and fn.endswith("_tests.py"):
-            assert "tests/" + fn in ci, "CI missing runner {}".format(fn)
+            assert "tests/" + fn in ci
     for fn in sorted(os.listdir(os.path.join(ROOT, "examples"))):
         if fn.startswith("demo_p") and fn.endswith(".py"):
-            assert "examples/" + fn in ci, "CI missing demo {}".format(fn)
+            assert "examples/" + fn in ci
 
 
 def test_every_source_file_compiles():

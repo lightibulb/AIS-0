@@ -14,3 +14,8 @@ examples/*.png
 .ais0-backup-*.tar.gz
 .ais0-last-backup
 .ais0-verify.log
+
+g.sh
+AIS-0.txt
+b.sh
+*.sh
