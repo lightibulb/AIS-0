@@ -57,7 +57,7 @@ def test_p13_demo_runs_and_records_provenance(tmp_path):
     assert prov["model_fingerprints"], "P1.3 provenance must record model parameters"
     # headline results, pinned
     assert data["exp8_joint_vs_factorized"]["diff"] < 1e-9
-    assert data["exp7_recovery_max_err"] == 0.0
+    assert data["exp7_recovery_max_err"] <= 1e-12  # BLAS roundoff (~1 ulp), not bit-exact
     assert data["exp11_q_vs_p"]["diff"] > 1.0
     assert data["exp10_wrong_phi"]["ll_true"] > data["exp10_wrong_phi"]["ll_wrong"]
     assert data["exp9_independence_misuse"]["n_eff_true"] < 0.2 * data["exp9_independence_misuse"]["n_eff_naive"]
