@@ -13,7 +13,7 @@ from ais0.provenance import version_info
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="AIS-0 P1.4 hierarchical speaker baseline demo")
-    ap.add_argument("--outdir", default="artifacts")
+    ap.add_argument("--outdir", default="dist/evidence", help="bare runs must not modify committed artifacts/")
     ap.add_argument("--seed", type=int, default=20261128)
     ap.add_argument("--no-plot", action="store_true")
     args = ap.parse_args()

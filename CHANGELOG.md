@@ -1,4 +1,30 @@
 # Changelog
+## 1.5.1 — audit remediation (findings 1-3)
+### Changed
+- Hygiene gate pins P1.5 coverage: P15_README, README P1.5/ais0.adaptation/demo_p15,
+  stale-deferral guard, CI tokens (p15_summary.json, ais0.adaptation, canary), and
+  ais0.adaptation import; snapshot gate hashes artifacts/p15_summary.json.
+- Demos default --outdir to dist/evidence (gitignored, manifest-excluded): a bare demo
+  run can no longer dirty committed evidence; regeneration stays explicit.
+- CI matrix documented stable-only; new non-gating future-python canary (3.15-dev,
+  continue-on-error) warns early on prerelease interpreters.
+
+
+## 1.5.0 — P1.5 baseline adaptation & multiple timescales
+### Added
+- `ais0/adaptation/`: multi-timescale generator (theta RW, b OU/RW, events,
+  channel, iid/AR(1) noise), time-aware EMA, Huber robust EMA, exact Kalman
+  random-walk/OU trackers, gated updates (exact inflated-R interpretation),
+  correlation-aware block-GLS commit wrapper (P1.3), anchor/fast/candidate
+  architecture with probationary promotion (frozen-reference significance),
+  5 controlled gates (oracle is upper-bound only), metrics, 14 experiments,
+  demo, runner, tests, plots.
+- `P15_README.md`; CI covers P1.5 runner/demo/-O guard/wheel import/artifact.
+### Notes
+- No changes to audited P1.1-P1.4 library files. Missing dims marginalised
+  exactly; negative AR(1) phi rejected on irregular grids (no OU embedding);
+  channel vs behaviour non-identifiability made executable (Exp 11).
+
 ## 1.4.0 — P1.4 hierarchical speaker baselines; full audit remediation
 ### Added
 - `ais0/hierarchical/`: generator, Bayesian shrinkage estimator, exact-EM

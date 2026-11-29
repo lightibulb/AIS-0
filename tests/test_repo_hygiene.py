@@ -48,15 +48,15 @@ def test_version_matches_changelog():
 
 
 def test_phase_docs_present_and_current():
-    for doc in ("P12_README.md", "P13_README.md", "P14_README.md"):
+    for doc in ("P12_README.md", "P13_README.md", "P14_README.md", "P15_README.md"):
         assert os.path.isfile(os.path.join(ROOT, doc))
     readme = _read("README.md")
-    assert "P1.3" in readme and "P1.4" in readme
-    assert "ais0/temporal" in readme and "ais0/hierarchical" in readme
+    assert "P1.3" in readme and "P1.4" in readme and "P1.5" in readme
+    assert "ais0/temporal" in readme and "ais0/hierarchical" in readme and "ais0/adaptation" in readme
     assert "P1.3 and later: AR(1)" not in readme
     assert "P1.4 and later: speaker baselines" not in readme
-
-def test_p12_readme_does_not_defer_implemented_ar1():
+    assert "P1.5 and later: adaptation" not in readme, "adaptation is implemented, not deferred"
+    assert "demo_p15.py" in readme
     text = _read("P12_README.md")
     assert "AR(1)/correlated noise (P1.3)" not in text
 
@@ -83,7 +83,7 @@ def test_ci_covers_every_phase():
                   "tests/run_p13_tests.py", "tests/run_p14_tests.py",
                   "examples/demo_p12.py", "examples/demo_p13.py", "examples/demo_p14.py",
                   "ais0.temporal", "ais0.hierarchical",
-                  "p12_summary.json", "p13_summary.json", "p14_summary.json", "--strict"):
+                  "p12_summary.json", "p13_summary.json", "p14_summary.json", "p15_summary.json", "ais0.adaptation", "3.15-dev", "--strict"):
         assert token in ci, "CI does not reference {}".format(token)
     for fn in sorted(os.listdir(os.path.join(ROOT, "tests"))):
         if fn.startswith("run_p") and fn.endswith("_tests.py"):
@@ -123,9 +123,11 @@ def test_subpackages_importable():
     import ais0.observation
     import ais0.temporal
     import ais0.hierarchical
+    import ais0.adaptation
     assert hasattr(ais0.temporal, "ScalarAR1")
     assert hasattr(ais0.observation, "GaussianObservation")
     assert hasattr(ais0.hierarchical, "SpeakerBaselineEstimator")
+    assert hasattr(ais0.adaptation, "KalmanBaselineTracker")
 
 def test_pyproject_ships_all_subpackages():
     text = _read("pyproject.toml")

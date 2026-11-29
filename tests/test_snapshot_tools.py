@@ -39,7 +39,7 @@ def test_evidence_json_is_hashed(tmp_path):
     manifest = str(tmp_path / "MANIFEST.sha256")
     assert _run("make_snapshot.py", "--root", ROOT, "--manifest", manifest).returncode == 0
     names = _names(manifest)
-    for rel in ("artifacts/p12_summary.json", "artifacts/p13_summary.json", "artifacts/p14_summary.json"):
+    for rel in ("artifacts/p12_summary.json", "artifacts/p13_summary.json", "artifacts/p14_summary.json", "artifacts/p15_summary.json"):
         if os.path.isfile(os.path.join(ROOT, rel)):
             assert rel in names, "{} must be under integrity coverage".format(rel)
 

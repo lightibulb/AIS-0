@@ -1,6 +1,7 @@
 """AIS-0 -- ground-truth synthesis (P1.1); see ais0.observation (P1.2)
 ais0.temporal (P1.3), and ais0.hierarchical (P1.4) for the observation,
 temporal-noise, and hierarchical speaker-baseline layers.
+ais0.adaptation (P1.5) adds baseline adaptation and multiple timescales.
 """
 from ._version import __version__
 from .config import (

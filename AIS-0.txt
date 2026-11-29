@@ -1,11 +1,10 @@
 # EcoFac — Whole Project Repository Snapshot
-# Generated : 2026-11-29T07:35:23Z
+# Generated : 2026-11-29T09:30:00Z
 # Root      : /storage/emulated/0/projects/ais-0
 # Files     : 85
 
 ## File Index
 
-  .ais0-p13-backup
   .github/workflows/ci.yml
   .gitignore
   CHANGELOG.md
@@ -46,6 +45,7 @@
   artifacts/p12_summary.json
   artifacts/p13_summary.json
   artifacts/p14_summary.json
+  b.sh
   examples/demo.py
   examples/demo_p12.py
   examples/demo_p13.py
@@ -92,27 +92,20 @@
   tools/verify_snapshot.py
 
 =======================================================================
-FILE: .ais0-p13-backup
-=======================================================================
-.ais0-p13-backup-20261128T132106Z.tar.gz
-
-
-=======================================================================
 FILE: .github/workflows/ci.yml
 =======================================================================
 name: ci
 on: [push, pull_request]
-
 jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - run: |
@@ -123,6 +116,8 @@ jobs:
       - name: Types (advisory)
         continue-on-error: true
         run: python -m mypy ais0
+      - name: Verify committed manifest BEFORE any regeneration (strict)
+        run: python tools/verify_snapshot.py --manifest MANIFEST.sha256 --strict
       - name: Tests
         run: python -m pytest tests -q
       - name: Self-contained runners
@@ -130,36 +125,39 @@ jobs:
           python tests/test_generator.py
           python tests/run_p12_tests.py
           python tests/run_p13_tests.py
+          python tests/run_p14_tests.py
       - name: Optimised-mode guards (must fail)
         run: |
           if python -O tests/test_generator.py; then echo "-O guard missing"; exit 1; fi
           if python -O tests/run_p12_tests.py; then echo "-O guard missing"; exit 1; fi
           if python -O tests/run_p13_tests.py; then echo "-O guard missing"; exit 1; fi
+          if python -O tests/run_p14_tests.py; then echo "-O guard missing"; exit 1; fi
           if python -O -m pytest tests -q; then echo "-O guard missing"; exit 1; fi
-      - name: Demos
+      - name: Demos (regenerate evidence into dist/, never touch committed artifacts)
         run: |
-          python examples/demo.py --outdir artifacts
-          python examples/demo_p12.py --outdir artifacts
-          python examples/demo_p13.py --outdir artifacts
-      - name: Snapshot integrity
-        run: |
-          python tools/make_snapshot.py --manifest MANIFEST.sha256 --text dist/snapshot.txt
-          python tools/verify_snapshot.py --manifest MANIFEST.sha256
+          python examples/demo.py --outdir dist/evidence
+          python examples/demo_p12.py --outdir dist/evidence
+          python examples/demo_p13.py --outdir dist/evidence
+          python examples/demo_p14.py --outdir dist/evidence
+      - name: Committed tree still intact after demos (strict)
+        run: python tools/verify_snapshot.py --manifest MANIFEST.sha256 --strict
+      - name: Archival snapshot text
+        run: python tools/make_snapshot.py --manifest dist/ci-manifest.sha256 --text dist/snapshot.txt
       - name: Wheel must ship every subpackage
         run: |
           python -m pip install build
           python -m build --wheel
           python -m pip install --force-reinstall --no-deps dist/*.whl
-          cd /tmp && python -c "import ais0.observation; import ais0.temporal; print('wheel OK')"
+          cd /tmp && python -c "import ais0.observation; import ais0.temporal; import ais0.hierarchical; print('wheel OK')"
       - uses: actions/upload-artifact@v4
         with:
           name: ais0-${{ matrix.python-version }}
           path: |
-            artifacts/*.png
-            artifacts/p12_summary.json
-            artifacts/p13_summary.json
+            dist/evidence/*.png
+            dist/evidence/p12_summary.json
+            dist/evidence/p13_summary.json
+            dist/evidence/p14_summary.json
             dist/snapshot.txt
-
   numpy-compat:
     runs-on: ubuntu-latest
     strategy:
@@ -167,8 +165,8 @@ jobs:
       matrix:
         numpy-version: ["1.26.*", "2.*"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: |
@@ -195,16 +193,41 @@ dist/
 .ruff_cache/
 artifacts/*.png
 examples/*.png
-MANIFEST.sha256
 .ais0-backup-*.tar.gz
 .ais0-last-backup
 .ais0-verify.log
+
+g.sh
+AIS-0.txt
+b.sh
+*.sh
 
 
 =======================================================================
 FILE: CHANGELOG.md
 =======================================================================
 # Changelog
+## 1.4.0 — P1.4 hierarchical speaker baselines; full audit remediation
+### Added
+- `ais0/hierarchical/`: generator, Bayesian shrinkage estimator, exact-EM
+  ML/REML variance components, robust speaker-level IRLS, diagnostics,
+  12 experiments, demo, runner, and tests.
+- `tools/verify_snapshot.py --strict` (detects unlisted additive drift).
+- CI covers P1.4 runner/demo/-O guard/wheel import/artifact upload; committed
+  manifest is verified strictly BEFORE and AFTER evidence regeneration.
+### Fixed
+- Version/changelog/README/pyproject now describe P1.4 (no stale deferrals).
+- `MANIFEST.sha256` is version-controlled and regenerated; demos write to
+  `dist/evidence` in CI so committed artifacts are never mutated.
+- REML is true restricted-likelihood EM (flat prior on mu); `log_likelihood`
+  is the full-data marginal objective; `ll_history` exposes monotonicity.
+- Unified AR(1) covariance semantics (R = stationary); `ar1_Q` requires
+  `ar1_A`; `ar1_phi` requires diagonal R; heavy-tail + AR(1) rejected.
+- PSD B/W accepted by the known-covariance estimator with recorded
+  regularization; partial-row drops are reported; robust estimator records
+  real regularization info; unused imports / dead code removed (ruff clean).
+- Effective-information trace handles vector inputs; calibration uses
+  `dataclasses.replace`; plot reuses precomputed experiments.
 
 ## 1.3.0 — P1.3 AR(1) temporal noise; audit remediation (M1-M8, N1-N10)
 
@@ -280,16 +303,24 @@ peak-normalised shapes, visualiser fixes, packaging/CI, snapshot tooling.
 =======================================================================
 FILE: MANIFEST.sha256
 =======================================================================
-b8daa38cf38c6e1acd8503db2ac22c337ccbbdd6ca1e3e0426433a4950436f5e  .github/workflows/ci.yml
-12e16cba2cd011cf7abd6d8008f95ffa3d6206000faba00b0a0d1fe1c9dc633f  .gitignore
-ca2187262a9853ed3a5c3a99c16f02fde65863dc9911392c9c4678fc885e0bf3  CHANGELOG.md
+366681fce403450afc2a123880a97dd974c9a84239e14582d14aea16385697e5  .github/workflows/ci.yml
+3fd7a1b1a3f00d9af687f4b2329a559790e2a983f5803502ed10c79336ee882a  .gitignore
+939f1fefc2a28d5b51f98d51bbf77d2bb48e4a9db108238d77bfcdc08a4eb775  CHANGELOG.md
 6e06a8165f8e893b37d8c2456fc47cfb6497bea2a073adccf36529a1cc3aa444  P12_README.md
-f8f2d2e8e1da8557136737c758a0988b9f9c7e0ab68b99b8768bfb497a35f1a2  P13_README.md
-7ea3530581b436aa81610cbf7deaae5ce5efee28d4954a4b89a6c91321e13165  README.md
-e9c7ae33c8ba645343ba200a7b7a9273bac6486e42ce92c944154be6680449e6  ais0/__init__.py
-7ce72e00ac79b65f03fe94181a4fd718eb065f371965f9f4cd72f1ed2180b9a3  ais0/_version.py
+3e1fbaa8ce393bac5f8c17e6de9c309060116bcb1ff8c1fe10cfbad61a5a7ca5  P13_README.md
+b435e8e1fd44e35fe7dd4abb7a81c7b859fb7e0c8290b8dbab3c698f0cc479ba  P14_README.md
+b4c27c3baf2419c2623d3b0a5ae0df1f38394121391ee46079c2325017ebf0cd  README.md
+0493afc9d20ea58abe2224b4413c4e7e39fcc2012a33b51c985b7a90f8347be3  ais0/__init__.py
+af786e26a450fa14916525cffb97a3e029cda43a78f8841f0b7dcea648319f24  ais0/_version.py
 af502f75a980c28d34654be8b61ce28918351e10911ae4cc1d54fb0da2b22e32  ais0/config.py
 d84613a81677d25b3348e7fc2eade93095c7a78b14a7c2123da40fe98d40b1da  ais0/generator.py
+9d5c74e2bf219e16ad4bf4abb69b6a41e5674f883e12f315108a5091d7d8d8b9  ais0/hierarchical/__init__.py
+78453ad7d56172f062154687c7212b7d67a626f80d2f8aad16a21cf654310a00  ais0/hierarchical/_numerics.py
+85a214fec1db51928a8e6d3a7b4121b2e4fd5e726c6184f673e16f84d3a9c00a  ais0/hierarchical/baseline.py
+0783fe9dadba4139fc6701f69572b07150906228dd571bf9e153b67e22cfe0da  ais0/hierarchical/diagnostics.py
+c1646a7bcbea36084e6cc9b56ba3e78d7dd87756ca36d3a2b71bc7a1171fbb63  ais0/hierarchical/model.py
+afac6c8f88079a0fcb3f689ba27459d445bab74c5b64f2401f3aac332bdef4b8  ais0/hierarchical/variance.py
+fe76b52678fda7979dc604d1c3474d38af024406e686b1c57e6b417a8abdc65e  ais0/hierarchical/visualize.py
 a35c4d12407745314a66c6c151c18b009f3e5474482e6ce6ffdc286c5f6fab54  ais0/observation/__init__.py
 ff06ddb54b43ce6c6765c9f6b63eb377a51c51a402aa88abfbd250631619f69b  ais0/observation/_numerics.py
 dba041b5d1cb5b98f974ebc79a5aeb1ba3c496aab910e13e5bffc84a289e4653  ais0/observation/_p11_bridge.py
@@ -302,41 +333,49 @@ f33b217669ada3db993ae951e510ee3efa2c15a90535ac0f8b1427165538389e  ais0/observati
 af37a4cabcc20140da1ff08045348c5f932c25e637d4bddeacd32f0b4dac9ca5  ais0/provenance.py
 861447a377e87d29813915df4cbf8c2c1c3acb6e85ac8e3a1462d1b598611c9e  ais0/temporal/__init__.py
 fcf4dc9ae7c5863446d81a3c6676e58fbc6a02d898abb1d3fa1af75984bfecc6  ais0/temporal/_numerics.py
-4bc8b09c5e12e435cdca3bfeb89b36cbe944eb0d0243dfaa0177c9008414e24e  ais0/temporal/_p12_bridge.py
+229efdf0ce8a8bd94525348b980b2c9d993170100da41b5747901d32bc1309cc  ais0/temporal/_p12_bridge.py
 7d7c5cf234eeed1cbd99502326c557e68eec87895fc1ad873410f118ef55c7e1  ais0/temporal/diagnostics.py
 25b87903b3bff1ab00fe631602b34116719b7125a645c3f10eeb9983b3cf1c08  ais0/temporal/multivariate.py
 2a80a7809c5222350099b194a2f79bc30a32b2bf641f10dc51a14322bc2a6f8b  ais0/temporal/scalar.py
 cd9f12b0157fe302b7f8873a255af2a5d4dd068c559efe48ab271f6098314965  ais0/validation.py
 b7f4d80007e2db1cf0f54d5d26352d7dacd1a58d21b0267f520b02718c1e199d  ais0/visualize.py
-87a0c34747aa054de4960d4ec02475abe36a7fdb6b38e7cb6c6a9ec31674f5ef  artifacts/p12_summary.json
-56ea0b20d1c60a22f58a7c77aec27434fc3ea6a72f42db535a11342f674c75fc  artifacts/p13_summary.json
+97ba7ca2133f7af85414ca31c170c32a3b7e936a20fb341313d90fd88b727467  artifacts/p12_summary.json
+9bcfc09e2e215c33191f8bb6675a8e462ac116053ab37aa50cb5c63ddca5a302  artifacts/p13_summary.json
+d293cf72f952048e7721f2cb54d2d8c9b509e34cd68801ddce8e1ee2c8ef7fbc  artifacts/p14_summary.json
 5c1f15822ee03ec77007582d19af7da689c3ab2f9e4cb4c4b82bfbcac115b181  examples/demo.py
-beb059d44665bba1b0a016b1c700391f274c719b94f63ddcde09fd7d7619d8ef  examples/demo_p12.py
+03f23750c6aac3ce5d33814ca40b05f6b245929d36b5c9fd1b832dc637aed953  examples/demo_p12.py
 76e75d27f207201099638cd48126d396b1c832d7aa1ab0bf54dda975d29e124c  examples/demo_p13.py
-2d48f1f2cba7bb2862bbaa3407807fa94e4f7226d8c3073bc650562057985dcb  pyproject.toml
+74051eaf96ebf41e3c07659980ea4e2d89fe89bf6bf7e9e2d34f7b56128138fc  examples/demo_p14.py
+06228732d3dbb6696273997b971ff9e0c00b3fe3a0d168b1a8846a267d888367  pyproject.toml
 b6eea80328ce68bf786b3459120a1cadc56dbbae0af8fd5b4bf2218f294ef2b1  requirements-dev.txt
 bf1e63b7851e7d3c44f90d41aa733ebf3289fae1400045e5dd3b58ad1256a7aa  requirements.txt
 9694aa3ec878dbcef014c2f8cc21e867ce24f7a304213d21321a76c56bac67f8  tests/conftest.py
 f7a522876bd96cb0a025eefa72dd5986bec74ccf8b55df64bcddc066b29b173d  tests/run_p12_tests.py
 6b92ce0316d063946a739b3cbb1d54e6394702b343c0d65cd03de0261dda882f  tests/run_p13_tests.py
+631f33d84dc99ab533ca98e039248cd8a0688e858117fb2e644075ea2542f05d  tests/run_p14_tests.py
 f82f95cd76b0da186dd04fdf398305b3e433f8bcae254a75949e872173d93e63  tests/test_api.py
-136b1e084da031336cb7a6a5f4297e71b28040c66029c72060e0c4ecac65505a  tests/test_demos.py
+27179d8c3b246e4675253e20414ccdbd496a0a36210b1925cb1fe4136c8c377c  tests/test_demos.py
 327369a21d4ef2d582bde56131514fdbfccf4c5d7b51dbd681a955e3ccf8f817  tests/test_generator.py
+1d23e455c7730a9c46d6a999e44f62b38321aee8de1702955b2fd166f660025c  tests/test_hierarchical_baseline.py
+7f4be00e47315edcce56b2853a4f988697bd87c99c143dc410fbc62f592b21f3  tests/test_hierarchical_diagnostics.py
+5e5ed0facf0f1b5175382f77f88d5782db409288868a724d0c1cfe58824f36ed  tests/test_hierarchical_experiments.py
+40a8ea69d8db66180a2be06ced7813469afe1dbd0473c63f029e6641c60688dc  tests/test_hierarchical_model.py
+4314606ba0a25b3da0a381723bc12702b09ce29099bba0222b476a23cf0bc1af  tests/test_hierarchical_variance.py
 358cbe27f5b44bc9000436fff12f8f7bfe4b5ecbe91b14effbccbb82043507da  tests/test_identifiability.py
-196c4be847a00c8d5dcd625bf9f71923490462fa18c9b34b8246f5a1f857562b  tests/test_obs_experiments.py
-c96b3323ac64723fe667205f3f62f326a4571d8033e8a9511c4533375cdf4949  tests/test_obs_gaussian.py
-1d90768a8cdf6057e73516d5cd157e0d5765c924e1caa3385d7518489f095c09  tests/test_obs_hetero.py
+4f562d5e92a15b56e58a56d23bcf7b7c7af27c1b6a4f356431a2136fb38d8af9  tests/test_obs_experiments.py
+fe86146a0417c991a124afd3aa8f44d0bb0942ad8090bced9dad600ae876acaa  tests/test_obs_gaussian.py
+a29ab64e73d736b3c8936c056206a76d1c92c4b985e5e5ed5a57fc33f2136c6f  tests/test_obs_hetero.py
 e33ac8d54bdde2b79eb77f998fb99d99f9f8d09090db5d4bb978cb96859edf8e  tests/test_obs_integrity.py
-e22aead2cdb4424cf9d4c510084a514025fbbd3be82c30b9e167ddc4f2f8af96  tests/test_obs_nonlinear.py
+49d252f81b504228126c5657636ccd7d0e0a6a164e7ea19fb6805a733af26748  tests/test_obs_nonlinear.py
 5b3815429180084a40b0963f752556ee7c771346a3738b5ab0119435e129c16b  tests/test_obs_numerics.py
-c174b25efade3a4a5c2554ddcc60eb54a52478605b6dac88fc921ec3b06cf959  tests/test_obs_p11_integration.py
-3cbab175999641c460b4a19f086666aeba0b7a43084d96e8aec6ac6ee5b16906  tests/test_obs_student_t.py
+2ac58929d4043678928cbcaefdf1a30302d99f045d377fa4955585c97c80210e  tests/test_obs_p11_integration.py
+42859c17e0faad0994cb711f5b97ea2f037b64ceb4daacdb0353180121b32bf1  tests/test_obs_student_t.py
 abd89c297e1410053f0c5465961c281628150da7190abd70a7217c39c01d3bcf  tests/test_properties.py
 0dcddab5b9617129b45f4bbda5dc5a6bcb64a996054f1209a323998ab98d32b2  tests/test_provenance.py
 2e3610d34b8ee3ddf4af919f8b1643c9f99c1d747d866bbfc6c97c72f0aea407  tests/test_records.py
-8b4e27a9666a1b8bb6039d71fa996af30abdfdb4acd0c0d40c995ae1f28f364e  tests/test_repo_hygiene.py
+5f448d9dda01b126dec3b6f225efe03685fffabd26dac313f795a46ae13694d0  tests/test_repo_hygiene.py
 5b2b898a5b707ec52d1dc3de9864fe92941be4ccb2d5cac2c4df9e484493d191  tests/test_shapes.py
-aa24fcb8ec53ab5fd3a69d508aba17770ec207ebf6e4a4a3d0d0b58d1060ff42  tests/test_snapshot_tools.py
+40413eaab5755245ea2ea33376030effd0267dabb6dc20d5790085384483b961  tests/test_snapshot_tools.py
 4915b9be009e1858a77ef577844d360142790ff63b8b64066203d7bfd2e2a265  tests/test_temporal_diagnostics.py
 2ba0a66c8c22db2424922a9d7520391ced5940089f90ab8c25c32d27568625e2  tests/test_temporal_experiments.py
 d88fa974e6ec5b988d9bdb388d59ef8f03de8dc6d4e4b338f9bd22e640ecee76  tests/test_temporal_integration.py
@@ -346,7 +385,7 @@ d93a65d4056196afa1ce0e90c53164f5035364aa72741aac1d25430c63731db4  tests/test_tem
 4d0184d98feeddf68b6243cad75c2532eb844b0ae2fd771c940f19bb6f84f738  tests/test_validation.py
 ed8ca13209203e96e4be6237b2e27846483d2bb7b7e873056f2f44cb1f9e99a4  tests/test_visualize.py
 fb69091fab6fd31106e0208ffac868b071bdff83c1392fd2d3207b580e13e39c  tools/make_snapshot.py
-963d3cb762713c28b9aeba2dbf40c7dd4470aab2aa5e42065e4c0285694f24f5  tools/verify_snapshot.py
+dc2577b8167185bc84af713bc80b8915e9db7ac0d07a811f6a39f81bc6f5ce40  tools/verify_snapshot.py
 
 
 =======================================================================
@@ -508,8 +547,9 @@ correlation makes per-row log-densities meaningless, and
 
 ## Missing data: not supported
 `row_mask` is **not** accepted. Dropping rows from a correlated sequence changes
-the process. Non-finite `y` is rejected. Proper handling requires Kalman
-filtering, deferred to P1.4.
+the process. Non-finite `y` is rejected. Proper handling requires marginalisation over missing entries; P1.4's
+hierarchical estimator does this by exact dense-covariance GLS. A Kalman
+filter remains deferred.
 
 ## Effective sample size
 Treating correlated data as i.i.d. understates uncertainty:
@@ -555,7 +595,7 @@ fingerprints, and is covered by `MANIFEST.sha256`.
     python3 examples/demo_p13.py --outdir artifacts
 
 ## Deferred
-Kalman filtering / missing-data likelihoods (P1.4); estimating `A`, `Q`, `phi`
+Kalman filtering / missing-data likelihoods (P1.5+; P1.4 covers exact dense marginalisation for hierarchical session means); estimating `A`, `Q`, `phi`
 from data (P1.9); higher-order ARMA and non-Gaussian innovations.
 
 
@@ -577,21 +617,42 @@ Layered on P1.1, P1.2, and P1.3 without modifying their audited library files.
 - Does not solve speaker identification or emotion recognition.
 - Online adaptation, random walks / OU drift, baseline promotion/quarantine, change-point detection, CUSUM/Shiryaev-Roberts, and IMM/switching state-space models are **not** implemented here (deferred to P1.5+).
 
+## Covariance & missing-data conventions (audit remediation)
+- `residual_cov` R is the STATIONARY marginal residual covariance in all paths.
+  With `ar1_A`, innovations are derived as Q = R - A R A^T (validated PD).
+  `ar1_Q` is an explicit innovation override and REQUIRES `ar1_A`; the effective
+  stationary covariance is recorded as `true_R` and in metadata.
+- `ar1_phi` requires diagonal R (use `ar1_A = phi*I` for correlated features).
+  `ar1_phi` and `ar1_A` are mutually exclusive. Heavy-tail noise combined with
+  any AR(1) option is rejected (t-scaling destroys AR(1) correlation).
+- B and W may be PSD (zero variance components); the known-covariance estimator
+  minimally regularizes them and records `RegularizationInfo` / notes.
+- Variance fitting uses fully observed rows only; partial rows and empty
+  sessions are counted in `notes` (never silently dropped). The baseline
+  estimator handles partial dimensions via a scale-aware prior-mean fill
+  (recorded approximation) and AR(1) missing rows via exact GLS marginalisation.
+- `method='reml'` is exact EM with a flat prior on mu; `log_likelihood` is the
+  restricted objective l_full - 0.5 log|X^T Sigma^-1 X| (constant omitted).
+  `ll_history` is non-decreasing for exact EM.
+- `RobustHierarchicalEstimator` downweights speaker-level means only; W and R
+  are frozen from the Gaussian REML initialization (documented limitation).
+
 
 =======================================================================
 FILE: README.md
 =======================================================================
 # AIS-0 — Ground-Truth-First Synthetic Data, Observation Models, Temporal Noise
 
-Three layered phases. No estimators, filtering or detectors are implemented.
+Four layered phases. P1.4 adds hierarchical speaker-baseline estimators; no online adaptation or detectors yet.
 
 | phase | package | scope |
 |---|---|---|
 | P1.1 | `ais0/` | latent ground truth + observation channel + missingness |
 | P1.2 | `ais0/observation/` | how latents become noisy observations (independent across t) |
 | P1.3 | `ais0/temporal/` | AR(1) temporally correlated noise |
+| P1.4 | `ais0/hierarchical/` | speaker baselines, variance components, shrinkage, GLS |
 
-See `P12_README.md` and `P13_README.md` for the phase-specific contracts.
+See `P12_README.md`, `P13_README.md`, and `P14_README.md` for the phase-specific contracts.
 
 ## Layout
 - `ais0/config.py` — validated configuration dataclasses
@@ -601,9 +662,10 @@ See `P12_README.md` and `P13_README.md` for the phase-specific contracts.
 - `ais0/visualize.py` — diagnostic plots (matplotlib optional)
 - `ais0/observation/` — P1.2 observation models
 - `ais0/temporal/` — P1.3 AR(1) noise and innovation diagnostics
+- `ais0/hierarchical/` — P1.4 hierarchical speaker-baseline models and estimators
 - `tools/` — snapshot writer/verifier with SHA-256 manifest
 - `tests/` — pytest suite + per-phase self-contained runners
-- `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`
+- `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`, `demo_p14.py`
 
 ## P1.1 model
 For each time index t = 0..T-1:
@@ -646,10 +708,12 @@ Every record carries `t_on`, `t_off`, `dimensions`, `realized`,
     python3 examples/demo.py     --outdir artifacts
     python3 examples/demo_p12.py --outdir artifacts
     python3 examples/demo_p13.py --outdir artifacts
+python3 examples/demo_p14.py --outdir artifacts
 
     python3 tests/test_generator.py    # P1.1 self-contained runner
     python3 tests/run_p12_tests.py     # P1.2 self-contained runner
     python3 tests/run_p13_tests.py     # P1.3 self-contained runner
+python3 tests/run_p14_tests.py     # P1.4 self-contained runner
     pytest tests/                      # full suite
     pip install -e ".[dev]"            # optional install
 
@@ -691,18 +755,19 @@ oracle scoring, never for estimator input.
   change locations). See `tests/test_identifiability.py`.
 
 ## Deferred
-P1.4 and later: speaker baselines and hierarchical models, baseline adaptation,
-missingness modelling and reliability weighting, change-point detection, event
-persistence, channel identifiability, calibration and adversarial testing, DSP,
-and any real-audio pipeline. Kalman filtering for AR(1) with missing data is
-deferred to P1.4 (see `P13_README.md`).
+P1.5 and later: baseline adaptation, missingness modelling and reliability
+weighting, change-point detection, event persistence, channel identifiability,
+calibration and adversarial testing, DSP, and any real-audio pipeline.
+A Kalman filter for AR(1) with missing data remains deferred; P1.4's hierarchical
+estimator handles missing rows by exact dense-covariance marginalisation (GLS).
 
 
 =======================================================================
 FILE: ais0/__init__.py
 =======================================================================
 """AIS-0 -- ground-truth synthesis (P1.1); see ais0.observation (P1.2)
-and ais0.temporal (P1.3) for the observation and temporal-noise layers.
+ais0.temporal (P1.3), and ais0.hierarchical (P1.4) for the observation,
+temporal-noise, and hierarchical speaker-baseline layers.
 """
 from ._version import __version__
 from .config import (
@@ -736,7 +801,7 @@ __all__ = [
 FILE: ais0/_version.py
 =======================================================================
 """Single source of truth for the package version (read by pyproject.toml)."""
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 
 =======================================================================
@@ -1520,16 +1585,30 @@ def logdet_spd(A: np.ndarray) -> float:
 =======================================================================
 FILE: ais0/hierarchical/baseline.py
 =======================================================================
-"""Bayesian speaker-baseline estimation, shrinkage, session handling, and AR(1) GLS."""
+"""Bayesian speaker-baseline estimation, shrinkage, session handling, and AR(1) GLS.
+
+Covariance contract: R is the STATIONARY residual covariance. B and W may be
+PSD (zero components); they are minimally regularized with a recorded
+RegularizationInfo. Missing dimensions are filled with the prior mean at a
+scale-aware huge variance (documented approximation, recorded in notes).
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
-from ._numerics import check_positive_definite, locked_copy, require_symmetric, solve_spd
-from .model import SpeakerSessionData
+from ._numerics import (
+    RegularizationInfo,
+    check_positive_definite,
+    check_psd,
+    ensure_spd_with_report,
+    locked_copy,
+    require_symmetric,
+    solve_spd,
+)
+from .model import SpeakerSessionData, _offdiag_significant, _resolve_ar1_process
 
 __all__ = [
     "SpeakerPosteriorEstimate",
@@ -1542,67 +1621,56 @@ __all__ = [
 
 
 def session_mean_variance_given_speaker(W: float, R: float, n_sj: int) -> float:
-    """Exact conditional variance of session mean y_bar_{sj} given speaker effect a_s:
-        Var(y_bar_{sj} | a_s) = W + R / n_{sj}.
-    """
+    """Var(y_bar_{sj} | a_s) = W + R / n_{sj}."""
     if int(n_sj) <= 0:
         raise ValueError("n_sj must be positive")
+    if float(W) < 0.0 or float(R) < 0.0:
+        raise ValueError("W and R must be non-negative")
     return float(W) + float(R) / float(n_sj)
 
 
 def naive_pooled_variance_over_n(W: float, R: float, n_sj: int) -> float:
-    """Common misconception reference: (W + R) / n_{sj} (wrong when W > 0 and n_sj > 1)."""
+    """Common misconception reference: (W + R) / n_{sj} (wrong when W > 0, n > 1)."""
     if int(n_sj) <= 0:
         raise ValueError("n_sj must be positive")
+    if float(W) < 0.0 or float(R) < 0.0:
+        raise ValueError("W and R must be non-negative")
     return (float(W) + float(R)) / float(n_sj)
 
 
 def scalar_shrinkage_weight(B: float, V_s: float) -> float:
-    """Scalar shrinkage factor lambda_s = B / (B + V_s)."""
-    B_f = float(B)
-    V_f = float(V_s)
+    """lambda_s = B / (B + V_s)."""
+    B_f, V_f = float(B), float(V_s)
     if B_f < 0.0 or V_f <= 0.0:
         raise ValueError(f"invalid variances for shrinkage weight: B={B_f}, V_s={V_f}")
     return B_f / (B_f + V_f)
 
 
-def scalar_shrinkage_posterior(
-    mu: float,
-    B: float,
-    y_bar_s: float,
-    V_s: float,
-) -> Tuple[float, float, float]:
-    """Reference scalar Bayesian posterior mean m_s, variance P_s, and weight lambda_s."""
+def scalar_shrinkage_posterior(mu: float, B: float, y_bar_s: float, V_s: float) -> Tuple[float, float, float]:
+    """Reference scalar posterior mean m_s, variance P_s, weight lambda_s."""
     lam = scalar_shrinkage_weight(B, V_s)
     m_s = float(mu) + lam * (float(y_bar_s) - float(mu))
-    if B == 0.0:
-        P_s = 0.0
-    else:
-        P_s = 1.0 / (1.0 / float(B) + 1.0 / float(V_s))
+    P_s = 0.0 if B == 0.0 else 1.0 / (1.0 / float(B) + 1.0 / float(V_s))
     return float(m_s), float(P_s), float(lam)
 
 
 @dataclass
 class SpeakerPosteriorEstimate:
-    """Posterior estimate for a single speaker's baseline theta_s = mu + a_s."""
+    """Posterior estimate for theta_s = mu + a_s."""
 
     speaker_id: str
-    posterior_mean: np.ndarray  # (d,)
-    posterior_cov: np.ndarray  # (d, d)
-    shrinkage_matrix: np.ndarray  # (d, d)
-    aggregate_mean: np.ndarray  # (d,)
-    aggregate_cov: np.ndarray  # (d, d) V_s
-    covariance_source: str  # "known", "estimated", or "approximated"
+    posterior_mean: np.ndarray
+    posterior_cov: np.ndarray
+    shrinkage_matrix: np.ndarray
+    aggregate_mean: np.ndarray
+    aggregate_cov: np.ndarray
+    covariance_source: str
     estimator_mode: str
+    notes: Tuple[str, ...] = ()
 
 
 class SpeakerBaselineEstimator:
-    """Bayesian estimator for speaker-specific baseline theta_s = mu + a_s.
-
-    Explicitly records whether covariance parameters are 'known', 'estimated',
-    or 'approximated'. Supports independent-noise hierarchical sessions, unequal
-    session sizes/missingness, and P1.3 AR(1) temporal covariance via GLS.
-    """
+    """Bayesian estimator for theta_s = mu + a_s with explicit covariance provenance."""
 
     def __init__(
         self,
@@ -1621,7 +1689,6 @@ class SpeakerBaselineEstimator:
                 f"covariance_source must be 'known', 'estimated', or 'approximated', got {covariance_source!r}"
             )
         self.covariance_source = covariance_source
-
         mu_arr = np.asarray(population_mean, dtype=float)
         if mu_arr.ndim == 0:
             mu_arr = mu_arr.reshape((1,))
@@ -1630,8 +1697,10 @@ class SpeakerBaselineEstimator:
         d = mu_arr.shape[0]
         self.d = d
         self.mu = locked_copy(mu_arr, "population_mean")
+        self.regularization_records = {}
+        self._init_notes: List[str] = []
 
-        def _prep_cov(val: Any, nm: str) -> np.ndarray:
+        def _prep(val, nm, allow_zero):
             arr = np.asarray(val, dtype=float)
             if arr.ndim == 0 and d == 1:
                 arr = arr.reshape((1, 1))
@@ -1639,166 +1708,161 @@ class SpeakerBaselineEstimator:
                 arr = np.diag(arr)
             if arr.shape != (d, d):
                 raise ValueError(f"{nm}: expected shape ({d}, {d}), got {arr.shape}")
+            if allow_zero:
+                validated, info = ensure_spd_with_report(
+                    check_psd(arr), name=nm, min_jitter=1e-12, max_cond=None
+                )
+                self.regularization_records[nm] = info
+                if info.applied:
+                    self._init_notes.append(f"{nm}_regularized_to_spd")
+                return locked_copy(validated, nm)
             return locked_copy(check_positive_definite(arr), nm)
 
-        self.B = _prep_cov(between_speaker_cov, "between_speaker_cov")
-        self.W = _prep_cov(within_session_cov, "within_session_cov")
-        self.R = _prep_cov(residual_cov, "residual_cov")
+        self.B = _prep(between_speaker_cov, "between_speaker_cov", True)
+        self.W = _prep(within_session_cov, "within_session_cov", True)
+        self.R = _prep(residual_cov, "residual_cov", False)
 
+        if ar1_phi is not None and ar1_A is not None:
+            raise ValueError("ar1_phi and ar1_A are mutually exclusive")
+        if ar1_Q is not None and ar1_A is None:
+            raise ValueError("ar1_Q requires ar1_A (no implicit default transition)")
+        if ar1_phi is not None:
+            phi = float(ar1_phi)
+            if not np.isfinite(phi) or abs(phi) >= 1.0:
+                raise ValueError(f"ar1_phi must satisfy |phi| < 1, got {phi}")
+            if _offdiag_significant(self.R):
+                raise ValueError("ar1_phi requires diagonal residual_cov; use ar1_A = phi*I")
         self.ar1_phi = None if ar1_phi is None else float(ar1_phi)
         self.ar1_A = None if ar1_A is None else np.asarray(ar1_A, dtype=float)
         self.ar1_Q = None if ar1_Q is None else np.asarray(ar1_Q, dtype=float)
-        self.use_ar1 = (self.ar1_phi is not None) or (self.ar1_A is not None) or (self.ar1_Q is not None)
+        self.use_ar1 = (self.ar1_phi is not None) or (self.ar1_A is not None)
+        self._ar1 = _resolve_ar1_process(d, self.R, self.ar1_phi, self.ar1_A, self.ar1_Q)
+        self._v_missing = 1e12 * max(
+            1.0, float(np.max(np.diag(self.R))), float(np.max(np.diag(self.B)))
+        )
+        self._sigma_cache = {}
 
     @classmethod
-    def fit_population(
-        cls,
-        population_mean: Any,
-        between_speaker_cov: Any,
-        within_session_cov: Any,
-        residual_cov: Any,
-        *,
-        covariance_source: str = "known",
-        ar1_phi: Optional[float] = None,
-        ar1_A: Optional[np.ndarray] = None,
-        ar1_Q: Optional[np.ndarray] = None,
-    ) -> "SpeakerBaselineEstimator":
-        return cls(
-            population_mean=population_mean,
-            between_speaker_cov=between_speaker_cov,
-            within_session_cov=within_session_cov,
-            residual_cov=residual_cov,
-            covariance_source=covariance_source,
-            ar1_phi=ar1_phi,
-            ar1_A=ar1_A,
-            ar1_Q=ar1_Q,
-        )
+    def fit_population(cls, population_mean, between_speaker_cov, within_session_cov,
+                       residual_cov, *, covariance_source="known", ar1_phi=None,
+                       ar1_A=None, ar1_Q=None) -> "SpeakerBaselineEstimator":
+        return cls(population_mean, between_speaker_cov, within_session_cov, residual_cov,
+                   covariance_source=covariance_source, ar1_phi=ar1_phi, ar1_A=ar1_A, ar1_Q=ar1_Q)
 
-    def _session_gls_or_mean(
-        self, y_sj: np.ndarray, m_sj: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray, str]:
-        """Compute session summary mean and observation-noise covariance V_obs_sj for valid rows."""
+    def _scalar_sigma(self, j: int, T: int) -> np.ndarray:
+        from ais0.temporal import ScalarAR1
+
+        key = ("scalar", j, T)
+        if key not in self._sigma_cache:
+            proc = ScalarAR1(phi=float(self.ar1_phi), stationary_variance=float(self.R[j, j]))
+            self._sigma_cache[key] = proc.joint_covariance(T)
+        return self._sigma_cache[key]
+
+    def _matrix_sigma(self, T: int) -> np.ndarray:
+        key = ("matrix", T)
+        if key not in self._sigma_cache:
+            self._sigma_cache[key] = self._ar1[0].joint_covariance(T)
+        return self._sigma_cache[key]
+
+    def _session_gls_or_mean(self, y_sj, m_sj) -> Tuple[np.ndarray, np.ndarray, str, List[str]]:
         y = np.asarray(y_sj, dtype=float)
         m = np.asarray(m_sj, dtype=bool)
         d = self.d
+        notes: List[str] = []
+        full_valid = np.all(m, axis=1) & np.all(np.isfinite(y), axis=1)
 
         if not self.use_ar1:
-            # Independent observation noise within session
-            full_valid = np.all(m, axis=1) & np.all(np.isfinite(y), axis=1)
             if np.any(full_valid):
                 rows = y[full_valid]
-                n_eff = rows.shape[0]
-                return np.mean(rows, axis=0), self.R / float(n_eff), "iid_session_mean"
-            # Partial observations per dimension
-            est = np.zeros(d, dtype=float)
-            cov_diag = np.zeros(d, dtype=float)
+                return np.mean(rows, axis=0), self.R / float(rows.shape[0]), "iid_session_mean", notes
+            est = np.zeros(d)
+            cov_diag = np.zeros(d)
             for j in range(d):
-                col_mask = m[:, j] & np.isfinite(y[:, j])
-                cnt = int(np.sum(col_mask))
+                col = m[:, j] & np.isfinite(y[:, j])
+                cnt = int(np.sum(col))
                 if cnt == 0:
                     est[j] = self.mu[j]
-                    cov_diag[j] = 1e6
+                    cov_diag[j] = self._v_missing
+                    notes.append("missing_dim_prior_fill")
                 else:
-                    est[j] = float(np.mean(y[col_mask, j]))
+                    est[j] = float(np.mean(y[col, j]))
                     cov_diag[j] = float(self.R[j, j]) / float(cnt)
-            return est, np.diag(cov_diag), "partial_dim_mean"
+            notes.append("partial_dim_mean_diagonal_cov_approx")
+            return est, np.diag(cov_diag), "partial_dim_mean", notes
 
-        # AR(1) temporal covariance via P1.3
-        from ais0.temporal import MultivariateAR1, ScalarAR1
+        if self._ar1 is not None:
+            T_len = y.shape[0]
+            obs_idx = np.flatnonzero(full_valid)
+            if obs_idx.size == 0:
+                return self.mu.copy(), self._v_missing * np.eye(d), "ar1_no_valid_rows", ["ar1_no_valid_rows"]
+            Sigma_full = self._matrix_sigma(T_len)
+            sel = np.concatenate([np.arange(int(t) * d, (int(t) + 1) * d) for t in obs_idx])
+            Sigma_obs = Sigma_full[np.ix_(sel, sel)]
+            k = int(obs_idx.size)
+            y_vec = y[obs_idx].reshape(-1)
+            X = np.tile(np.eye(d), (k, 1))
+            Xt_Sinv = X.T @ solve_spd(Sigma_obs, np.eye(k * d))
+            cov_gls = solve_spd(Xt_Sinv @ X, np.eye(d))
+            mean_gls = cov_gls @ (Xt_Sinv @ y_vec)
+            return mean_gls, require_symmetric(0.5 * (cov_gls + cov_gls.T), rtol=1e-8), "ar1_multivariate_gls", notes
 
         T_len = y.shape[0]
-        full_valid = np.all(m, axis=1) & np.all(np.isfinite(y), axis=1)
-        obs_idx = np.flatnonzero(full_valid)
-        if obs_idx.size == 0:
-            return self.mu.copy(), 1e6 * np.eye(d), "ar1_no_valid_rows"
-
-        if self.ar1_A is not None or self.ar1_Q is not None:
-            A_mat = np.eye(d) * (0.5 if self.ar1_phi is None else self.ar1_phi) if self.ar1_A is None else self.ar1_A
-            Q_mat = self.R if self.ar1_Q is None else self.ar1_Q
-            proc = MultivariateAR1(A_mat, Q_mat)
-            Sigma_full = proc.joint_covariance(T_len)  # (T*d, T*d) in TIME-MAJOR order: t*d + f
-            # Extract columns for observed timesteps across all d features (time-major)
-            sel_cols: List[int] = []
-            for t_i in obs_idx:
-                sel_cols.extend(range(int(t_i) * d, (int(t_i) + 1) * d))
-            idx_arr = np.asarray(sel_cols, dtype=int)
-            Sigma_obs = Sigma_full[np.ix_(idx_arr, idx_arr)]  # time-major
-
-            y_sub = y[obs_idx]  # (k_obs, d)
-            k_obs = int(obs_idx.size)
-
-            # IMPORTANT: match Sigma_obs's time-major ordering.  Row (t*d + j) of the
-            # stacked observation vector must correspond to feature j of timestamp t.
-            #   - y_vec[t*d + j] = y_sub[t, j]  →  y_sub.reshape(-1)
-            #   - X[t*d + j, j]  = 1, all other entries 0 → np.tile(np.eye(d), (k_obs, 1))
-            y_vec = y_sub.reshape(-1)
-            X = np.tile(np.eye(d, dtype=float), (k_obs, 1))
-
-            Xt_Sinv = X.T @ solve_spd(Sigma_obs, np.eye(k_obs * d))
-            cov_gls = solve_spd(Xt_Sinv @ X + 1e-12 * np.eye(d), np.eye(d))
-            mean_gls = cov_gls @ (Xt_Sinv @ y_vec)
-            return mean_gls, require_symmetric(cov_gls, rtol=1e-8), "ar1_multivariate_gls"
-
-        # Scalar AR(1) per dimension (or common phi)
-        phi = float(self.ar1_phi)
-        est_vec = np.zeros(d, dtype=float)
-        var_diag = np.zeros(d, dtype=float)
+        est_vec = np.zeros(d)
+        var_diag = np.zeros(d)
         for j in range(d):
-            s_proc = ScalarAR1(phi=phi, stationary_variance=float(self.R[j, j]))
-            Sigma_1d = s_proc.joint_covariance(T_len)
-            sub_idx = np.flatnonzero(m[:, j] & np.isfinite(y[:, j]))
-            if sub_idx.size == 0:
+            sub = np.flatnonzero(m[:, j] & np.isfinite(y[:, j]))
+            if sub.size == 0:
                 est_vec[j] = self.mu[j]
-                var_diag[j] = 1e6
+                var_diag[j] = self._v_missing
+                notes.append("missing_dim_prior_fill")
                 continue
-            S_sub = Sigma_1d[np.ix_(sub_idx, sub_idx)]
-            y_col = y[sub_idx, j]
-            ones = np.ones(sub_idx.size, dtype=float)
+            S_sub = self._scalar_sigma(j, T_len)[np.ix_(sub, sub)]
+            ones = np.ones(sub.size)
             Sinv_1 = solve_spd(S_sub, ones)
-            Sinv_y = solve_spd(S_sub, y_col)
             denom = float(ones @ Sinv_1)
-            est_vec[j] = float(ones @ Sinv_y) / denom
+            est_vec[j] = float(ones @ solve_spd(S_sub, y[sub, j])) / denom
             var_diag[j] = 1.0 / denom
-        return est_vec, np.diag(var_diag), "ar1_scalar_gls"
+        return est_vec, np.diag(var_diag), "ar1_scalar_gls", notes
 
     def estimate_speaker(self, speaker_data: SpeakerSessionData) -> SpeakerPosteriorEstimate:
-        """Compute full hierarchical posterior for theta_s = mu + a_s."""
         d = self.d
         B_inv = solve_spd(self.B, np.eye(d))
-
-        # Combine session means with session-level covariance V_sj = W + V_obs_sj
         prec_theta = B_inv.copy()
         rhs_theta = B_inv @ self.mu
-        session_est_list: List[np.ndarray] = []
-        session_cov_list: List[np.ndarray] = []
         modes: List[str] = []
-
+        notes: List[str] = list(self._init_notes)
+        n_sess = 0
         for y_sj, m_sj in zip(speaker_data.sessions, speaker_data.valid_masks):
-            y_bar_sj, V_obs_sj, mode_str = self._session_gls_or_mean(y_sj, m_sj)
-            modes.append(mode_str)
-            V_sj = require_symmetric(self.W + V_obs_sj, rtol=1e-8) + 1e-12 * np.eye(d)
+            y_bar, V_obs, mode, snotes = self._session_gls_or_mean(y_sj, m_sj)
+            modes.append(mode)
+            notes.extend(snotes)
+            V_sj = require_symmetric(self.W + V_obs, rtol=1e-8)
             prec_sj = solve_spd(V_sj, np.eye(d))
             prec_theta += prec_sj
-            rhs_theta += prec_sj @ y_bar_sj
-            session_est_list.append(y_bar_sj)
-            session_cov_list.append(V_sj)
-
+            rhs_theta += prec_sj @ y_bar
+            n_sess += 1
         P_s = require_symmetric(solve_spd(prec_theta, np.eye(d)), rtol=1e-8)
         m_s = P_s @ rhs_theta
 
-        # Aggregate speaker summary y_bar_s and effective V_s via precision-weighted average
-        obs_prec = prec_theta - B_inv
-        if np.linalg.cond(obs_prec) < 1e12 and float(np.min(np.linalg.eigvalsh(obs_prec))) > 1e-12:
-            V_s = require_symmetric(solve_spd(obs_prec, np.eye(d)), rtol=1e-8)
-            y_bar_s = V_s @ (rhs_theta - B_inv @ self.mu)
+        obs_prec = 0.5 * ((prec_theta - B_inv) + (prec_theta - B_inv).T)
+        if n_sess == 0:
+            V_s = self.B.copy()
+            y_bar_s = self.mu.copy()
+            notes.append("prior_only")
         else:
-            V_s = self.W.copy()
-            y_bar_s = np.mean(np.stack(session_est_list, axis=0), axis=0) if session_est_list else self.mu.copy()
-
-        # Equivalent multivariate shrinkage matrix Lambda_s = B (B + V_s)^{-1}
-        BV = self.B + V_s
-        shrink_mat = self.B @ solve_spd(BV, np.eye(d))
-
+            eig, U = np.linalg.eigh(obs_prec)
+            floor = 1e-12 * max(float(eig[-1]), 1e-300)
+            if float(eig[0]) <= floor:
+                notes.append("aggregate_eigenfloor_applied")
+            eig = np.maximum(eig, floor)
+            V_s = (U * (1.0 / eig)) @ U.T
+            V_s = 0.5 * (V_s + V_s.T)
+            y_bar_s = V_s @ (rhs_theta - B_inv @ self.mu)
+        shrink_mat = self.B @ solve_spd(self.B + V_s, np.eye(d))
+        if self.regularization_records and any(
+            isinstance(r, RegularizationInfo) and r.applied for r in self.regularization_records.values()
+        ):
+            modes.append("cov_regularized")
         return SpeakerPosteriorEstimate(
             speaker_id=speaker_data.speaker_id,
             posterior_mean=locked_copy(m_s, "posterior_mean"),
@@ -1808,31 +1872,26 @@ class SpeakerBaselineEstimator:
             aggregate_cov=locked_copy(V_s, "aggregate_cov"),
             covariance_source=self.covariance_source,
             estimator_mode="+".join(sorted(set(modes))) if modes else "prior_only",
+            notes=tuple(sorted(set(notes))),
         )
 
-    def posterior_mean(self, speaker_data: SpeakerSessionData) -> np.ndarray:
+    def posterior_mean(self, speaker_data):
         return self.estimate_speaker(speaker_data).posterior_mean
 
-    def posterior_covariance(self, speaker_data: SpeakerSessionData) -> np.ndarray:
+    def posterior_covariance(self, speaker_data):
         return self.estimate_speaker(speaker_data).posterior_cov
 
-    def credible_interval(
-        self, speaker_data: SpeakerSessionData, level: float = 0.95
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Marginal central credible intervals [lower, upper] of shape (d,) from posterior_cov."""
+    def credible_interval(self, speaker_data, level: float = 0.95):
         if not (0.0 < float(level) < 1.0):
             raise ValueError(f"credible interval level must be in (0, 1), got {level}")
-        p = 0.5 * (1.0 + float(level))
-        z = _norm_ppf(p)
+        z = _norm_ppf(0.5 * (1.0 + float(level)))
         est = self.estimate_speaker(speaker_data)
         sd = np.sqrt(np.maximum(np.diag(est.posterior_cov), 0.0))
-        lo = est.posterior_mean - z * sd
-        hi = est.posterior_mean + z * sd
-        return lo, hi
+        return est.posterior_mean - z * sd, est.posterior_mean + z * sd
 
 
 def _norm_ppf(p: float) -> float:
-    """Inverse standard normal CDF (Acklam's algorithm, accurate to ~1.15e-9)."""
+    """Inverse standard normal CDF (Acklam, ~1.15e-9)."""
     if p <= 0.0 or p >= 1.0:
         raise ValueError("p must be in (0, 1)")
     a = [-3.969683028665376e01, 2.209460984245205e02, -2.759285104469687e02,
@@ -1841,16 +1900,16 @@ def _norm_ppf(p: float) -> float:
          6.680131188771972e01, -1.328068155288572e01]
     c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e00,
          -2.549732539343734e00, 4.374664141464968e00, 2.938163982698783e00]
-    d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00,
-         3.754408661907416e00]
+    dd = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00,
+          3.754408661907416e00]
     plow = 0.02425
     phigh = 1.0 - plow
     if p < plow:
         q = np.sqrt(-2.0 * np.log(p))
-        return float(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1.0)
+        return float(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((dd[0]*q+dd[1])*q+dd[2])*q+dd[3])*q+1.0)
     if p > phigh:
         q = np.sqrt(-2.0 * np.log(1.0 - p))
-        return float(-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1.0))
+        return float(-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((dd[0]*q+dd[1])*q+dd[2])*q+dd[3])*q+1.0))
     q = p - 0.5
     r = q * q
     return float((((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1.0))
@@ -1862,12 +1921,13 @@ FILE: ais0/hierarchical/diagnostics.py
 """ICCs, effective information, identifiability reports, calibration, and P1.4 experiments."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 
 from ._numerics import condition_number_spd, require_symmetric
-from .baseline import SpeakerBaselineEstimator, scalar_shrinkage_posterior
+from .baseline import SpeakerBaselineEstimator
 from .model import HierarchicalConfig, HierarchicalDataset, SpeakerSessionData, generate_hierarchical_dataset
 from .variance import RobustHierarchicalEstimator, VarianceComponentEstimator
 
@@ -1875,6 +1935,15 @@ __all__ = [
     "HierarchicalDiagnostics",
     "run_p14_experiments",
 ]
+
+
+def _trace_of(x, d):
+    a = np.asarray(x, dtype=float)
+    if a.ndim == 0:
+        return float(a)
+    if a.ndim == 1:
+        return float(np.sum(a))
+    return float(np.trace(a))
 
 
 class HierarchicalDiagnostics:
@@ -1956,9 +2025,9 @@ class HierarchicalDiagnostics:
         so that a single perfect session yields exactly 1.0, and extra observations within
         a session contribute diminishing returns bounded by W + R/n → W.
         """
-        B_tr = max(float(np.trace(np.asarray(B, dtype=float).reshape(-1, dataset.feature_dim)[: dataset.feature_dim])), 1e-12)
-        W_tr = max(float(np.trace(np.asarray(W, dtype=float).reshape(-1, dataset.feature_dim)[: dataset.feature_dim])), 1e-12)
-        R_tr = max(float(np.trace(np.asarray(R, dtype=float).reshape(-1, dataset.feature_dim)[: dataset.feature_dim])), 1e-12)
+        B_tr = max(_trace_of(B, dataset.feature_dim), 1e-12)
+        W_tr = max(_trace_of(W, dataset.feature_dim), 1e-12)
+        R_tr = max(_trace_of(R, dataset.feature_dim), 1e-12)
 
         per_speaker: List[Dict[str, Any]] = []
         for sp in dataset.speakers:
@@ -1966,12 +2035,14 @@ class HierarchicalDiagnostics:
             eff_session_prec = 0.0
             n_sess = len(sp.sessions)
             for y_sj, m_sj in zip(sp.sessions, sp.valid_masks):
-                rows = y_sj[np.all(m_sj, axis=1)] if y_sj.size else np.zeros((0, dataset.feature_dim))
+                rows = y_sj[np.all(m_sj, axis=1) & np.all(np.isfinite(y_sj), axis=1)] if y_sj.size else np.zeros((0, dataset.feature_dim))
                 n_k = int(rows.shape[0])
                 raw_frames += n_k
                 if n_k <= 0:
                     continue
-                if ar1_phi is not None and abs(float(ar1_phi)) < 1.0:
+                if ar1_phi is not None and abs(float(ar1_phi)) >= 1.0:
+                    raise ValueError(f"ar1_phi must satisfy |phi| < 1, got {ar1_phi}")
+                if ar1_phi is not None:
                     phi = float(ar1_phi)
                     k_idx = np.arange(1, n_k)
                     denom_factor = 1.0 + 2.0 * float(np.sum((1.0 - k_idx / float(n_k)) * (phi ** k_idx)))
@@ -2076,25 +2147,7 @@ class HierarchicalDiagnostics:
         """Evaluate empirical coverage of nominal credible intervals across synthetic replications."""
         coverages_per_rep: List[float] = []
         for rep in range(int(n_replications)):
-            rep_cfg = HierarchicalConfig(
-                feature_dim=config.feature_dim,
-                population_mean=config.population_mean,
-                between_speaker_cov=config.between_speaker_cov,
-                within_session_cov=config.within_session_cov,
-                residual_cov=config.residual_cov,
-                covariance_structure=config.covariance_structure,
-                n_speakers=config.n_speakers,
-                sessions_per_speaker=config.sessions_per_speaker,
-                obs_per_session=config.obs_per_session,
-                ar1_phi=config.ar1_phi,
-                ar1_A=config.ar1_A,
-                ar1_Q=config.ar1_Q,
-                missing_rate=config.missing_rate,
-                heavy_tail_df=config.heavy_tail_df,
-                outlier_session_prob=config.outlier_session_prob,
-                outlier_session_scale=config.outlier_session_scale,
-                seed=int(config.seed) + rep * 1009,
-            )
+            rep_cfg = replace(config, seed=int(config.seed) + rep * 1009)
             ds = generate_hierarchical_dataset(rep_cfg)
             est = SpeakerBaselineEstimator.fit_population(
                 ds.true_population_mean,
@@ -2316,8 +2369,9 @@ def run_p14_experiments(seed: int = 20261128) -> Dict[str, Any]:
         n_speakers=20, sessions_per_speaker=2, obs_per_session=4, seed=seed + 112,
     )
     ds12_tgt = generate_hierarchical_dataset(c12_tgt)
+    mu_src, B_src, W_src, R_src = c12_src.normalized_params()
     b12_stale_prior = SpeakerBaselineEstimator.fit_population(
-        0.0, 1.0, 0.5, 0.5, covariance_source="estimated"
+        mu_src, B_src, W_src, R_src, covariance_source="approximated"
     )
     b12_matched_prior = SpeakerBaselineEstimator.fit_population(
         4.0, 1.0, 0.5, 0.5, covariance_source="known"
@@ -2341,19 +2395,33 @@ def run_p14_experiments(seed: int = 20261128) -> Dict[str, Any]:
 =======================================================================
 FILE: ais0/hierarchical/model.py
 =======================================================================
-"""Hierarchical Gaussian generative model, dataset container, and synthetic generator."""
+"""Hierarchical Gaussian generative model, dataset container, and synthetic generator.
+
+Covariance conventions (P1.4 audit):
+* ``residual_cov`` R is the STATIONARY marginal residual covariance in every
+  noise path. For ``ar1_A`` the innovation covariance is derived as
+  Q = R - A R A^T (validated PD). ``ar1_Q`` is an explicit innovation override
+  and REQUIRES ``ar1_A``; the effective stationary covariance then differs from
+  the requested R and is recorded as ``true_R`` / metadata.
+* ``ar1_phi`` requires a diagonal R (use ``ar1_A = phi*I`` for correlated
+  features). ``ar1_phi`` and ``ar1_A`` are mutually exclusive.
+* ``heavy_tail_df`` combined with any AR(1) option is rejected: per-timestep
+  t-scaling destroys the AR(1) correlation structure.
+"""
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ais0.provenance import config_fingerprint, version_info
+
 from ._numerics import (
     check_positive_definite,
     check_psd,
     locked_copy,
-    require_symmetric,
 )
 
 __all__ = [
@@ -2362,6 +2430,12 @@ __all__ = [
     "HierarchicalDataset",
     "generate_hierarchical_dataset",
 ]
+
+
+def _lock(a, dtype=float):
+    arr = np.array(a, dtype=dtype, copy=True)
+    arr.flags.writeable = False
+    return arr
 
 
 def _as_cov_matrix(val: Any, d: int, name: str, *, allow_psd: bool = False) -> np.ndarray:
@@ -2381,13 +2455,20 @@ def _as_cov_matrix(val: Any, d: int, name: str, *, allow_psd: bool = False) -> n
     return locked_copy(check_positive_definite(arr), name)
 
 
+def _offdiag_significant(M: np.ndarray) -> bool:
+    scale = float(np.max(np.abs(M))) if M.size else 0.0
+    off = M - np.diag(np.diag(M))
+    return bool(np.max(np.abs(off)) > 1e-12 * max(scale, 1e-300)) if M.size else False
+
+
 @dataclass
 class HierarchicalConfig:
     """Configuration for a hierarchical speaker-baseline model/experiment.
 
-    Default model assumes mutual independence across hierarchy levels:
-      y_{sji} = mu + a_s + w_{sj} + eps_{sji}
-      a_s ~ N(0, B),  w_{sj} ~ N(0, W),  eps_{sji} ~ N(0, R_{sji})
+    y_{sji} = mu + a_s + w_{sj} + eps_{sji}, mutually independent levels.
+    ``obs_per_session`` may be an int, a flat list (per-speaker when len==S,
+    else per-session when len==J_s), or a nested list [s][j]. When S == J_s a
+    flat list is interpreted as per-speaker (documented precedence).
     """
 
     feature_dim: int = 1
@@ -2395,23 +2476,27 @@ class HierarchicalConfig:
     between_speaker_cov: Optional[Any] = None
     within_session_cov: Optional[Any] = None
     residual_cov: Optional[Any] = None
-    covariance_structure: str = "full"  # "full" or "diagonal"
+    covariance_structure: str = "full"
     n_speakers: int = 30
-    sessions_per_speaker: Any = 5  # int or list of per-speaker session counts
-    obs_per_session: Any = 10  # int, list per speaker, or nested list [s][j]
+    sessions_per_speaker: Any = 5
+    obs_per_session: Any = 10
     ar1_phi: Optional[float] = None
     ar1_A: Optional[np.ndarray] = None
     ar1_Q: Optional[np.ndarray] = None
     missing_rate: float = 0.0
-    heavy_tail_df: Optional[float] = None  # if set, Student-t observation noise
+    heavy_tail_df: Optional[float] = None
     outlier_session_prob: float = 0.0
     outlier_session_scale: float = 5.0
     seed: int = 20261128
 
     def __post_init__(self) -> None:
+        if isinstance(self.feature_dim, (bool, np.bool_)):
+            raise ValueError("feature_dim must be an integer, got boolean")
         self.feature_dim = int(self.feature_dim)
         if self.feature_dim <= 0:
             raise ValueError(f"feature_dim must be positive, got {self.feature_dim}")
+        if isinstance(self.n_speakers, (bool, np.bool_)):
+            raise ValueError("n_speakers must be an integer, got boolean")
         self.n_speakers = int(self.n_speakers)
         if self.n_speakers <= 0:
             raise ValueError(f"n_speakers must be positive, got {self.n_speakers}")
@@ -2427,30 +2512,67 @@ class HierarchicalConfig:
             raise ValueError(f"outlier_session_prob must be in [0, 1], got {self.outlier_session_prob}")
         if float(self.outlier_session_scale) <= 0.0:
             raise ValueError(f"outlier_session_scale must be > 0, got {self.outlier_session_scale}")
+        self._validate_ar1()
+        if (self.ar1_phi is not None and self.residual_cov is not None
+                and self.covariance_structure == "full"):
+            _R = _as_cov_matrix(self.residual_cov, self.feature_dim, "residual_cov")
+            if _offdiag_significant(_R):
+                raise ValueError(
+                    "ar1_phi requires a diagonal residual_cov; use ar1_A = phi*I"
+                )
+
+    def _validate_ar1(self) -> None:
+        from ais0.temporal import require_stable
+
+        has_ar1 = (self.ar1_phi is not None) or (self.ar1_A is not None) or (self.ar1_Q is not None)
+        if has_ar1 and self.heavy_tail_df is not None:
+            raise ValueError(
+                "heavy_tail_df cannot be combined with AR(1) noise: independent "
+                "per-timestep t-scaling destroys the AR(1) correlation structure."
+            )
+        if self.ar1_phi is not None and self.ar1_A is not None:
+            raise ValueError("ar1_phi and ar1_A are mutually exclusive; pass only one")
+        if self.ar1_Q is not None and self.ar1_A is None:
+            raise ValueError("ar1_Q requires ar1_A (no implicit default transition matrix)")
+        if self.ar1_phi is not None:
+            phi = float(self.ar1_phi)
+            if not np.isfinite(phi) or abs(phi) >= 1.0:
+                raise ValueError(f"ar1_phi must be finite with |phi| < 1, got {phi}")
+        if self.ar1_A is not None:
+            A = np.asarray(self.ar1_A, dtype=float)
+            if A.shape != (self.feature_dim, self.feature_dim):
+                raise ValueError(f"ar1_A shape {A.shape} != ({self.feature_dim}, {self.feature_dim})")
+            require_stable(A, name="ar1_A")
+        if self.ar1_Q is not None:
+            Q = np.asarray(self.ar1_Q, dtype=float)
+            if Q.shape != (self.feature_dim, self.feature_dim):
+                raise ValueError(f"ar1_Q shape {Q.shape} != ({self.feature_dim}, {self.feature_dim})")
+            check_positive_definite(Q)
 
     def normalized_params(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """Return validated (mu, B, W, R) arrays with shapes ((d,), (d, d), (d, d), (d, d))."""
+        """Return validated (mu, B, W, R); B and W may be PSD (zero components)."""
         d = self.feature_dim
         if self.population_mean is None:
             mu = np.zeros(d, dtype=float)
         else:
             mu = np.asarray(self.population_mean, dtype=float).reshape((d,))
-            if not np.all(np.isfinite(mu)):
-                raise ValueError("population_mean must be finite")
-
+        if not np.all(np.isfinite(mu)):
+            raise ValueError("population_mean must be finite")
         B_raw = np.eye(d, dtype=float) if self.between_speaker_cov is None else self.between_speaker_cov
         W_raw = 0.5 * np.eye(d, dtype=float) if self.within_session_cov is None else self.within_session_cov
         R_raw = 0.5 * np.eye(d, dtype=float) if self.residual_cov is None else self.residual_cov
-
         B = _as_cov_matrix(B_raw, d, "between_speaker_cov", allow_psd=True)
         W = _as_cov_matrix(W_raw, d, "within_session_cov", allow_psd=True)
         R = _as_cov_matrix(R_raw, d, "residual_cov", allow_psd=False)
-
         if self.covariance_structure == "diagonal":
             B = locked_copy(np.diag(np.diag(B)), "B_diag")
             W = locked_copy(np.diag(np.diag(W)), "W_diag")
             R = locked_copy(np.diag(np.diag(R)), "R_diag")
-
+        if self.ar1_phi is not None and _offdiag_significant(R):
+            raise ValueError(
+                "ar1_phi requires a diagonal residual_cov (per-dimension independent "
+                "AR(1)); use ar1_A = phi*I for correlated features."
+            )
         return locked_copy(mu, "mu"), B, W, R
 
 
@@ -2459,12 +2581,12 @@ class SpeakerSessionData:
     """Observations and masks for a single speaker across sessions."""
 
     speaker_id: str
-    sessions: List[np.ndarray]  # each (n_{sj}, d)
-    valid_masks: List[np.ndarray]  # each bool (n_{sj}, d)
-    obs_covariances: Optional[List[np.ndarray]] = None  # optional per-session or per-obs R
-    true_baseline: Optional[np.ndarray] = None  # (d,) oracle ground truth
-    true_speaker_effect: Optional[np.ndarray] = None  # (d,) oracle ground truth
-    true_session_effects: Optional[List[np.ndarray]] = None  # each (d,) oracle ground truth
+    sessions: List[np.ndarray]
+    valid_masks: List[np.ndarray]
+    obs_covariances: Optional[List[np.ndarray]] = None
+    true_baseline: Optional[np.ndarray] = None
+    true_speaker_effect: Optional[np.ndarray] = None
+    true_session_effects: Optional[List[np.ndarray]] = None
     outlier_sessions: Optional[List[bool]] = None
 
     def total_observations(self) -> int:
@@ -2476,7 +2598,7 @@ class SpeakerSessionData:
 
 @dataclass
 class HierarchicalDataset:
-    """Container for hierarchical speaker-session observations and optional ground truth."""
+    """Container for hierarchical speaker-session observations and ground truth."""
 
     speakers: List[SpeakerSessionData]
     feature_dim: int
@@ -2502,26 +2624,32 @@ class HierarchicalDataset:
                     raise ValueError(
                         f"speaker {sp.speaker_id} session {idx}: valid_mask shape {m_arr.shape} != y shape {y_arr.shape}"
                     )
+            sp.sessions = [_lock(s) for s in sp.sessions]
+            sp.valid_masks = [_lock(m, dtype=bool) for m in sp.valid_masks]
+            if sp.true_baseline is not None:
+                sp.true_baseline = _lock(sp.true_baseline)
+            if sp.true_speaker_effect is not None:
+                sp.true_speaker_effect = _lock(sp.true_speaker_effect)
+            if sp.true_session_effects is not None:
+                sp.true_session_effects = [_lock(w) for w in sp.true_session_effects]
+        for name in ("true_population_mean", "true_B", "true_W", "true_R"):
+            val = getattr(self, name)
+            if val is not None:
+                setattr(self, name, _lock(val))
 
     @property
     def n_speakers(self) -> int:
         return len(self.speakers)
 
     def get_observations_view(self) -> List[Dict[str, Any]]:
-        """Return defensive read-only copies of speaker/session observations and masks."""
+        """Defensive read-only copies of speaker/session observations and masks."""
         view: List[Dict[str, Any]] = []
         for sp in self.speakers:
-            sess_copies = [locked_copy(s, "session_y") for s in sp.sessions]
-            mask_copies = []
-            for m in sp.valid_masks:
-                mc = np.array(m, dtype=bool, copy=True)
-                mc.flags.writeable = False
-                mask_copies.append(mc)
             view.append(
                 {
                     "speaker_id": sp.speaker_id,
-                    "sessions": sess_copies,
-                    "valid_masks": mask_copies,
+                    "sessions": [_lock(s) for s in sp.sessions],
+                    "valid_masks": [_lock(m, dtype=bool) for m in sp.valid_masks],
                 }
             )
         return view
@@ -2533,17 +2661,20 @@ def _resolve_session_counts(cfg: HierarchicalConfig) -> Tuple[List[int], List[Li
         j_counts = [int(cfg.sessions_per_speaker)] * S
     else:
         j_counts = [int(x) for x in cfg.sessions_per_speaker]
-        if len(j_counts) != S:
-            raise ValueError(f"sessions_per_speaker length {len(j_counts)} != n_speakers {S}")
+    if len(j_counts) != S:
+        raise ValueError(f"sessions_per_speaker length {len(j_counts)} != n_speakers {S}")
     for s_idx, j_cnt in enumerate(j_counts):
         if j_cnt <= 0:
             raise ValueError(f"speaker {s_idx} has non-positive session count {j_cnt}")
-
     n_grid: List[List[int]] = []
     for s_idx, j_cnt in enumerate(j_counts):
         if isinstance(cfg.obs_per_session, int):
             row_n = [int(cfg.obs_per_session)] * j_cnt
-        elif isinstance(cfg.obs_per_session, (list, tuple)) and len(cfg.obs_per_session) == S and isinstance(cfg.obs_per_session[s_idx], (list, tuple)):
+        elif (
+            isinstance(cfg.obs_per_session, (list, tuple))
+            and len(cfg.obs_per_session) == S
+            and isinstance(cfg.obs_per_session[s_idx], (list, tuple))
+        ):
             row_n = [int(x) for x in cfg.obs_per_session[s_idx]]
             if len(row_n) != j_cnt:
                 raise ValueError(f"obs_per_session[{s_idx}] length {len(row_n)} != {j_cnt}")
@@ -2562,57 +2693,64 @@ def _resolve_session_counts(cfg: HierarchicalConfig) -> Tuple[List[int], List[Li
     return j_counts, n_grid
 
 
-def _sample_noise_session(
-    n_obs: int,
-    d: int,
-    R: np.ndarray,
-    rng: np.random.Generator,
-    *,
-    ar1_phi: Optional[float] = None,
-    ar1_A: Optional[np.ndarray] = None,
-    ar1_Q: Optional[np.ndarray] = None,
-    heavy_tail_df: Optional[float] = None,
-) -> np.ndarray:
-    """Sample observation-level noise eps_{sji} of shape (n_obs, d)."""
-    if ar1_A is not None or ar1_Q is not None:
-        from ais0.temporal import MultivariateAR1
+def _resolve_ar1_process(d, R, ar1_phi, ar1_A, ar1_Q):
+    """Return (MultivariateAR1, stationary_P) or None. R is stationary unless Q overrides."""
+    from ais0.temporal import MultivariateAR1, lyapunov_solve, require_stable
 
-        A_mat = np.eye(d) * (0.5 if ar1_phi is None else ar1_phi) if ar1_A is None else np.asarray(ar1_A, dtype=float)
-        Q_mat = R if ar1_Q is None else np.asarray(ar1_Q, dtype=float)
-        proc = MultivariateAR1(A_mat, Q_mat)
-        eps = proc.sample(n_obs, rng, init="stationary")
-    elif ar1_phi is not None:
+    if ar1_A is None and ar1_Q is None:
+        return None
+    if ar1_Q is not None and ar1_A is None:
+        raise ValueError("ar1_Q requires ar1_A")
+    if ar1_phi is not None and ar1_A is not None:
+        raise ValueError("ar1_phi and ar1_A are mutually exclusive")
+    A_mat = np.asarray(ar1_A, dtype=float) if ar1_A is not None else np.eye(d) * float(ar1_phi)
+    require_stable(A_mat, name="ar1_A")
+    if ar1_Q is not None:
+        Q_mat = check_positive_definite(np.asarray(ar1_Q, dtype=float))
+        P = lyapunov_solve(A_mat, Q_mat)
+    else:
+        P = R
+        Q_mat = R - A_mat @ R @ A_mat.T
+        Q_mat = check_positive_definite(0.5 * (Q_mat + Q_mat.T))
+    return MultivariateAR1(A_mat, Q_mat), P
+
+
+def _sample_noise_session(n_obs, d, R, rng, *, ar1_phi=None, ar1_A=None, ar1_Q=None,
+                          heavy_tail_df=None):
+    """Sample observation-level noise eps_{sji} of shape (n_obs, d)."""
+    resolved = _resolve_ar1_process(d, R, ar1_phi, ar1_A, ar1_Q)
+    if resolved is not None:
+        proc, _ = resolved
+        return proc.sample(n_obs, rng, init="stationary")
+    if ar1_phi is not None:
         from ais0.temporal import ScalarAR1
 
         cols = []
         for j in range(d):
             s_proc = ScalarAR1(phi=float(ar1_phi), stationary_variance=float(R[j, j]))
             cols.append(s_proc.sample(n_obs, rng, init="stationary"))
-        eps = np.column_stack(cols)
-    else:
-        L_R = np.linalg.cholesky(R)
-        z = rng.standard_normal((n_obs, d))
-        eps = z @ L_R.T
-
+        return np.column_stack(cols)
+    L_R = np.linalg.cholesky(R)
+    eps = rng.standard_normal((n_obs, d)) @ L_R.T
     if heavy_tail_df is not None:
         nu = float(heavy_tail_df)
         chi2 = rng.chisquare(nu, size=(n_obs, 1))
-        scale_factor = np.sqrt(nu / chi2)
-        eps = eps * scale_factor
-
+        eps = eps * np.sqrt(nu / chi2)
     return eps
 
 
 def generate_hierarchical_dataset(config: Optional[HierarchicalConfig] = None) -> HierarchicalDataset:
-    """Generate a synthetic hierarchical dataset with ground truth (never mutating caller config)."""
-    cfg = HierarchicalConfig() if config is None else config
+    """Generate a synthetic hierarchical dataset (deep-copies caller config)."""
+    cfg = copy.deepcopy(HierarchicalConfig() if config is None else config)
     mu, B, W, R = cfg.normalized_params()
     d = cfg.feature_dim
     rng = np.random.default_rng(int(cfg.seed))
     j_counts, n_grid = _resolve_session_counts(cfg)
-
     L_B = np.linalg.cholesky(B + 1e-15 * np.eye(d))
     L_W = np.linalg.cholesky(W + 1e-15 * np.eye(d))
+
+    resolved = _resolve_ar1_process(d, R, cfg.ar1_phi, cfg.ar1_A, cfg.ar1_Q)
+    R_effective = resolved[1] if resolved is not None else R
 
     speakers: List[SpeakerSessionData] = []
     for s_idx in range(cfg.n_speakers):
@@ -2622,39 +2760,28 @@ def generate_hierarchical_dataset(config: Optional[HierarchicalConfig] = None) -
         mask_list: List[np.ndarray] = []
         w_true_list: List[np.ndarray] = []
         outlier_flags: List[bool] = []
-
         for j_idx in range(j_counts[s_idx]):
             n_obs = n_grid[s_idx][j_idx]
             w_sj = L_W @ rng.standard_normal(d)
             is_outlier = bool(cfg.outlier_session_prob > 0.0 and rng.random() < float(cfg.outlier_session_prob))
             if is_outlier:
                 w_sj = w_sj * float(cfg.outlier_session_scale)
-
             eps_sji = _sample_noise_session(
-                n_obs,
-                d,
-                R,
-                rng,
-                ar1_phi=cfg.ar1_phi,
-                ar1_A=cfg.ar1_A,
-                ar1_Q=cfg.ar1_Q,
+                n_obs, d, R, rng,
+                ar1_phi=cfg.ar1_phi, ar1_A=cfg.ar1_A, ar1_Q=cfg.ar1_Q,
                 heavy_tail_df=cfg.heavy_tail_df,
             )
             y_full = theta_s[None, :] + w_sj[None, :] + eps_sji
             if cfg.missing_rate > 0.0:
                 valid = rng.random((n_obs, d)) >= float(cfg.missing_rate)
-                # Ensure at least one valid entry exists per session when possible
                 if not np.any(valid):
                     valid[0, 0] = True
             else:
                 valid = np.ones((n_obs, d), dtype=bool)
-
-            y_obs = np.where(valid, y_full, np.nan)
-            sess_list.append(y_obs)
+            sess_list.append(np.where(valid, y_full, np.nan))
             mask_list.append(valid)
             w_true_list.append(w_sj)
             outlier_flags.append(is_outlier)
-
         speakers.append(
             SpeakerSessionData(
                 speaker_id=f"spk_{s_idx:03d}",
@@ -2666,7 +2793,6 @@ def generate_hierarchical_dataset(config: Optional[HierarchicalConfig] = None) -
                 outlier_sessions=outlier_flags,
             )
         )
-
     meta: Dict[str, Any] = {
         "phase": "P1.4",
         "is_synthetic": True,
@@ -2674,11 +2800,17 @@ def generate_hierarchical_dataset(config: Optional[HierarchicalConfig] = None) -
         "feature_dim": d,
         "n_speakers": cfg.n_speakers,
         "covariance_structure": cfg.covariance_structure,
+        "config_hash": config_fingerprint(cfg),
+        "versions": version_info(),
         "assumptions": {
             "random_effects_mutually_independent": True,
             "session_and_residual_separated": True,
             "ar1_temporal_noise": cfg.ar1_phi is not None or cfg.ar1_A is not None,
+            "ar1_Q_override": cfg.ar1_Q is not None,
+            "residual_cov_is_stationary": True,
             "heavy_tail_df": cfg.heavy_tail_df,
+            "outlier_session_prob": float(cfg.outlier_session_prob),
+            "outlier_session_scale": float(cfg.outlier_session_scale),
         },
     }
     return HierarchicalDataset(
@@ -2688,41 +2820,48 @@ def generate_hierarchical_dataset(config: Optional[HierarchicalConfig] = None) -
         true_population_mean=mu,
         true_B=B,
         true_W=W,
-        true_R=R,
+        true_R=R_effective,
     )
 
 
 =======================================================================
 FILE: ais0/hierarchical/variance.py
 =======================================================================
-"""Variance-component estimation (MoM, ML, REML) and robust hierarchical estimator."""
+"""Variance-component estimation (MoM, exact-EM ML, exact-EM REML) and a robust
+speaker-level IRLS approximation.
+
+Likelihood contract: ``log_likelihood`` is the FULL-data marginal Gaussian
+log-likelihood (session means + within-session residual scatter). For
+``method='reml'`` it is the restricted log-likelihood
+l_R = l_full - 0.5*log|X^T Sigma^-1 X| (constant offset omitted), obtained by
+EM with a flat prior on mu. ``ll_history`` records the objective per iteration
+and is non-decreasing for exact EM.
+
+Missing data: only fully observed rows enter the fit; partially observed rows
+and empty sessions are counted and reported in ``notes`` (never silently).
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
 from ._numerics import (
+    CovarianceError,
     RegularizationInfo,
-    check_positive_definite,
     ensure_spd_with_report,
     locked_copy,
-    require_symmetric,
     solve_spd,
 )
 from .model import HierarchicalDataset
 
-__all__ = [
-    "VarianceFitResult",
-    "VarianceComponentEstimator",
-    "RobustHierarchicalEstimator",
-]
+__all__ = ["VarianceFitResult", "VarianceComponentEstimator", "RobustHierarchicalEstimator"]
 
 
 @dataclass
 class VarianceFitResult:
-    """Fitted hierarchical parameters and explicit convergence/identifiability diagnostics."""
+    """Fitted parameters with convergence, boundary, and regularization diagnostics."""
 
     method: str
     covariance_structure: str
@@ -2736,46 +2875,35 @@ class VarianceFitResult:
     boundary_flags: List[str] = field(default_factory=list)
     regularization_records: Dict[str, RegularizationInfo] = field(default_factory=dict)
     notes: List[str] = field(default_factory=list)
+    ll_history: List[float] = field(default_factory=list)
 
 
-def _extract_valid_rows(y_sj: np.ndarray, m_sj: np.ndarray) -> np.ndarray:
-    """Return rows where all dimensions are valid (or impute elementwise mean if partially masked)."""
+def _complete_rows(y_sj, m_sj) -> np.ndarray:
+    """Rows where EVERY dimension is valid and finite (honest contract)."""
     y = np.asarray(y_sj, dtype=float)
     m = np.asarray(m_sj, dtype=bool)
-    full_mask = np.all(m, axis=1) & np.all(np.isfinite(y), axis=1)
-    if np.any(full_mask):
-        return y[full_mask]
-    # Fallback for partial elementwise missingness: use finite entries per column
-    out_rows: List[np.ndarray] = []
-    for r_idx in range(y.shape[0]):
-        row = y[r_idx]
-        rm = m[r_idx] & np.isfinite(row)
-        if np.all(rm):
-            out_rows.append(row)
-    return np.asarray(out_rows, dtype=float) if out_rows else np.zeros((0, y.shape[1]), dtype=float)
+    good = np.all(m, axis=1) & np.all(np.isfinite(y), axis=1)
+    return y[good]
+
+
+def _row_counts(y_sj, m_sj) -> Tuple[int, int]:
+    """(complete_rows, partial_rows)."""
+    finite = np.asarray(m_sj, dtype=bool) & np.isfinite(np.asarray(y_sj, dtype=float))
+    n_all = int(np.sum(np.all(finite, axis=1)))
+    n_any = int(np.sum(np.any(finite, axis=1)))
+    return n_all, n_any - n_all
 
 
 class VarianceComponentEstimator:
     """Estimate (mu, B, W, R) under the hierarchical Gaussian model.
 
-    Supported methods:
-      - 'mom': Method of Moments (ANOVA-style moment equations for B, W, R)
-      - 'ml': Maximum Likelihood (marginal Gaussian likelihood via EM + L-BFGS-B refinement)
-      - 'reml': Restricted Maximum Likelihood (eliminating fixed effect mu)
-
-    Boundary/near-zero variance components are reported explicitly in `boundary_flags`
-    and `regularization_records` rather than silently clipped without notice.
+    'mom'  : ANOVA-style moment equations (approximate for unbalanced designs).
+    'ml'   : exact EM on the full-data marginal likelihood.
+    'reml' : exact EM with a flat prior on mu (restricted likelihood).
     """
 
-    def __init__(
-        self,
-        method: str = "reml",
-        covariance_structure: str = "full",
-        max_iter: int = 150,
-        tol: float = 1e-7,
-        min_component_var: float = 1e-8,
-        allow_regularize: bool = True,
-    ) -> None:
+    def __init__(self, method="reml", covariance_structure="full", max_iter=150,
+                 tol=1e-7, min_component_var=1e-8, allow_regularize=True) -> None:
         method_l = method.lower()
         if method_l not in ("mom", "ml", "reml"):
             raise ValueError(f"unknown estimation method {method!r}; expected 'mom', 'ml', or 'reml'")
@@ -2785,7 +2913,6 @@ class VarianceComponentEstimator:
             raise ValueError("max_iter must be positive")
         if float(tol) <= 0.0:
             raise ValueError("tol must be positive")
-
         self.method = method_l
         self.covariance_structure = covariance_structure
         self.max_iter = int(max_iter)
@@ -2794,320 +2921,289 @@ class VarianceComponentEstimator:
         self.allow_regularize = bool(allow_regularize)
         self.result_: Optional[VarianceFitResult] = None
 
-    def _apply_structure(self, M: np.ndarray) -> np.ndarray:
+    def _apply_structure(self, M):
         S = 0.5 * (np.asarray(M, dtype=float) + np.asarray(M, dtype=float).T)
-        if self.covariance_structure == "diagonal":
-            return np.diag(np.diag(S))
-        return S
+        return np.diag(np.diag(S)) if self.covariance_structure == "diagonal" else S
 
-    def _mom_initial(self, dataset: HierarchicalDataset) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, List[str]]:
-        d = dataset.feature_dim
-        boundary_flags: List[str] = []
-
-        speaker_session_means: List[List[np.ndarray]] = []
-        speaker_session_counts: List[List[int]] = []
-        within_sess_sq: List[np.ndarray] = []
-        within_sess_dof = 0
-
-        all_obs_list: List[np.ndarray] = []
+    def _collect(self, dataset):
+        """Per-speaker [(n_j, ybar_j, S_j)], plus partial/empty counters."""
+        speakers = []
+        partial = empty = 0
         for sp in dataset.speakers:
-            s_means: List[np.ndarray] = []
-            s_counts: List[int] = []
+            stats = []
             for y_sj, m_sj in zip(sp.sessions, sp.valid_masks):
-                rows = _extract_valid_rows(y_sj, m_sj)
-                n_sj = rows.shape[0]
-                if n_sj == 0:
+                n_all, n_part = _row_counts(y_sj, m_sj)
+                partial += n_part
+                rows = _complete_rows(y_sj, m_sj)
+                if rows.shape[0] == 0:
+                    empty += 1
                     continue
-                all_obs_list.append(rows)
-                m_vec = np.mean(rows, axis=0)
-                s_means.append(m_vec)
-                s_counts.append(n_sj)
-                if n_sj > 1:
-                    diff = rows - m_vec[None, :]
-                    within_sess_sq.append(diff.T @ diff)
-                    within_sess_dof += (n_sj - 1)
-            if s_means:
-                speaker_session_means.append(s_means)
-                speaker_session_counts.append(s_counts)
+                ybar = rows.mean(axis=0)
+                diff = rows - ybar
+                stats.append((int(rows.shape[0]), ybar, diff.T @ diff))
+            speakers.append(stats)
+        return speakers, partial, empty
 
-        if not all_obs_list:
+    def _mom_initial(self, dataset):
+        d = dataset.feature_dim
+        flags: List[str] = []
+        sp_means, sp_counts, within_sq = [], [], []
+        within_dof = 0
+        all_obs = []
+        sess_means_by_sp, sess_counts_by_sp = [], []
+        for stats in self._collect(dataset)[0]:
+            if not stats:
+                continue
+            s_means = [s[1] for s in stats]
+            s_counts = [s[0] for s in stats]
+            sess_means_by_sp.append(s_means)
+            sess_counts_by_sp.append(s_counts)
+            for n_j, ybar, S_j in stats:
+                all_obs.append(np.tile(ybar, (n_j, 1)))
+                if n_j > 1:
+                    within_sq.append(S_j)
+                    within_dof += n_j - 1
+            sp_means.append(np.mean(np.stack(s_means), axis=0))
+            sp_counts.append(s_counts)
+        if not all_obs:
             raise ValueError("dataset contains no valid observations")
-
-        pooled = np.vstack(all_obs_list)
-        mu_hat = np.mean(pooled, axis=0)
-
-        if within_sess_dof > 0 and within_sess_sq:
-            R_hat = sum(within_sess_sq) / float(within_sess_dof)
+        mu_hat = np.mean(np.vstack(all_obs), axis=0)
+        if within_dof > 0:
+            R_hat = sum(within_sq) / float(within_dof)
         else:
-            boundary_flags.append("R_unidentifiable_no_within_session_replicates")
+            flags.append("R_unidentifiable_no_within_session_replicates")
             R_hat = 0.25 * np.eye(d)
-
-        # Session-level residuals within speaker
-        session_diffs: List[np.ndarray] = []
-        session_dof = 0
-        speaker_means: List[np.ndarray] = []
-        mean_inv_n: List[float] = []
-
-        for s_means, s_counts in zip(speaker_session_means, speaker_session_counts):
+        sess_diffs, sess_dof, mean_inv_n = [], 0, []
+        for s_means, s_counts in zip(sess_means_by_sp, sess_counts_by_sp):
             J_s = len(s_means)
-            sp_mean = np.mean(np.stack(s_means, axis=0), axis=0)
-            speaker_means.append(sp_mean)
-            mean_inv_n.append(float(np.mean([1.0 / n_c for n_c in s_counts])))
+            sp_mean = np.mean(np.stack(s_means), axis=0)
+            mean_inv_n.append(float(np.mean([1.0 / n for n in s_counts])))
             if J_s > 1:
                 for m_vec in s_means:
-                    d_vec = (m_vec - sp_mean)[:, None]
-                    session_diffs.append(d_vec @ d_vec.T)
-                session_dof += (J_s - 1)
-
-        if session_dof > 0 and session_diffs:
-            MS_session = sum(session_diffs) / float(session_dof)
-            avg_inv_n = float(np.mean(mean_inv_n)) if mean_inv_n else 1.0
-            W_raw = MS_session - avg_inv_n * R_hat
+                    dv = (m_vec - sp_mean)[:, None]
+                    sess_diffs.append(dv @ dv.T)
+                sess_dof += J_s - 1
+        if sess_dof > 0:
+            MS_session = sum(sess_diffs) / float(sess_dof)
+            W_raw = MS_session - (float(np.mean(mean_inv_n)) if mean_inv_n else 1.0) * R_hat
         else:
-            boundary_flags.append("W_unidentifiable_single_session_per_speaker")
+            flags.append("W_unidentifiable_single_session_per_speaker")
             W_raw = 0.25 * np.eye(d)
-
         W_hat = self._apply_structure(W_raw)
         if float(np.min(np.linalg.eigvalsh(W_hat))) <= self.min_component_var:
-            boundary_flags.append("W_near_zero_or_nonpositive_raw_estimate")
-
-        # Between-speaker dispersion.
-        # Var(mean_s) ~ B + W/J_bar_s + R/(J_bar_s * n_bar_s); back out B via MoM.
-        if len(speaker_means) > 1:
-            sp_mat = np.stack(speaker_means, axis=0)
-            sp_centered = sp_mat - np.mean(sp_mat, axis=0, keepdims=True)
-            MS_spk = (sp_centered.T @ sp_centered) / float(len(speaker_means) - 1)
-            avg_inv_Jn = float(
-                np.mean(
-                    [
-                        np.mean([1.0 / (J_s * n_c) for n_c in sc])
-                        for J_s, sc in zip(
-                            [len(x) for x in speaker_session_means],
-                            speaker_session_counts,
-                        )
-                    ]
-                )
-            )
-            avg_inv_J = float(np.mean([1.0 / len(sm) for sm in speaker_session_means]))
+            flags.append("W_near_zero_or_nonpositive_raw_estimate")
+        if len(sp_means) > 1:
+            sp_mat = np.stack(sp_means)
+            centered = sp_mat - sp_mat.mean(axis=0, keepdims=True)
+            MS_spk = (centered.T @ centered) / float(len(sp_means) - 1)
+            avg_inv_J = float(np.mean([1.0 / len(sm) for sm in sess_means_by_sp]))
+            avg_inv_Jn = float(np.mean([
+                np.mean([1.0 / (len(sc) * n) for n in sc]) for sc in sess_counts_by_sp
+            ]))
             B_raw = MS_spk - avg_inv_J * W_hat - avg_inv_Jn * R_hat
         else:
-            boundary_flags.append("B_unidentifiable_single_speaker")
+            flags.append("B_unidentifiable_single_speaker")
             B_raw = 0.5 * np.eye(d)
-
         B_hat = self._apply_structure(B_raw)
         if float(np.min(np.linalg.eigvalsh(B_hat))) <= self.min_component_var:
-            boundary_flags.append("B_near_zero_or_nonpositive_raw_estimate")
+            flags.append("B_near_zero_or_nonpositive_raw_estimate")
+        return mu_hat, B_hat, self._apply_structure(R_hat), W_hat, flags
 
-        R_hat = self._apply_structure(R_hat)
-        return mu_hat, B_hat, W_hat, R_hat, boundary_flags
-
-    def _marginal_log_likelihood(
-        self,
-        dataset: HierarchicalDataset,
-        mu: np.ndarray,
-        B: np.ndarray,
-        W: np.ndarray,
-        R: np.ndarray,
-    ) -> float:
-        """Compute marginal Gaussian log-likelihood across speakers (using session means / sufficient stats)."""
-        d = dataset.feature_dim
-        total_ll = 0.0
-        for sp in dataset.speakers:
-            valid_sessions: List[Tuple[int, np.ndarray]] = []
-            for y_sj, m_sj in zip(sp.sessions, sp.valid_masks):
-                rows = _extract_valid_rows(y_sj, m_sj)
-                if rows.shape[0] > 0:
-                    valid_sessions.append((rows.shape[0], np.mean(rows, axis=0)))
-            if not valid_sessions:
+    def _ll(self, dataset_stats, mu, B, W, R, reml: bool):
+        """Full-data marginal ll (+ REML correction). Returns (ll, logdet_XtSinvX)."""
+        d = len(mu)
+        Rinv = solve_spd(R, np.eye(d))
+        logdetR = 2.0 * float(np.sum(np.log(np.diag(np.linalg.cholesky(R)))))
+        ll = 0.0
+        XtSinvX = np.zeros((d, d))
+        for stats in dataset_stats:
+            if not stats:
                 continue
-            J_s = len(valid_sessions)
-            # Marginal covariance of session means y_bar_{s, 1..J_s} of shape (J_s * d, J_s * d):
-            # Cov(y_bar_{sj}, y_bar_{sk}) = B + W * delta_{jk} + (R / n_{sj}) * delta_{jk}
-            Sigma_s = np.zeros((J_s * d, J_s * d), dtype=float)
-            resid_vec = np.zeros(J_s * d, dtype=float)
-            for j_idx, (n_sj, y_bar_sj) in enumerate(valid_sessions):
-                sl = slice(j_idx * d, (j_idx + 1) * d)
-                resid_vec[sl] = y_bar_sj - mu
-                for k_idx in range(J_s):
-                    sl_k = slice(k_idx * d, (k_idx + 1) * d)
+            J = len(stats)
+            Sigma = np.zeros((J * d, J * d))
+            resid = np.zeros(J * d)
+            for j, (n_j, ybar, S_j) in enumerate(stats):
+                sl = slice(j * d, (j + 1) * d)
+                resid[sl] = ybar - mu
+                for k in range(J):
+                    slk = slice(k * d, (k + 1) * d)
                     blk = B.copy()
-                    if j_idx == k_idx:
-                        blk = blk + W + R / float(n_sj)
-                    Sigma_s[sl, sl_k] = blk
-            Sigma_s = 0.5 * (Sigma_s + Sigma_s.T) + 1e-12 * np.eye(J_s * d)
-            L = np.linalg.cholesky(Sigma_s)
+                    if j == k:
+                        blk = blk + W + R / float(n_j)
+                    Sigma[sl, slk] = blk
+                if n_j > 1:
+                    ll += -0.5 * ((n_j - 1) * (d * np.log(2.0 * np.pi) + logdetR)
+                                  + float(np.trace(Rinv @ S_j)))
+            Sigma = 0.5 * (Sigma + Sigma.T)
+            try:
+                L = np.linalg.cholesky(Sigma)
+            except np.linalg.LinAlgError as exc:
+                raise CovarianceError("session-mean covariance not SPD during likelihood eval") from exc
             logdet = 2.0 * float(np.sum(np.log(np.diag(L))))
-            sol = solve_spd(Sigma_s, resid_vec)
-            maha = float(resid_vec @ sol)
-            total_ll += -0.5 * (J_s * d * np.log(2.0 * np.pi) + logdet + maha)
-        return float(total_ll)
+            sol = solve_spd(Sigma, resid)
+            ll += -0.5 * (J * d * np.log(2.0 * np.pi) + logdet + float(resid @ sol))
+            if reml:
+                Xbar = np.tile(np.eye(d), (J, 1))
+                XtSinvX += Xbar.T @ solve_spd(Sigma, Xbar)
+        ld = 0.0
+        if reml:
+            ld = 2.0 * float(np.sum(np.log(np.diag(np.linalg.cholesky(0.5 * (XtSinvX + XtSinvX.T))))))
+        return float(ll), ld
 
     def fit(self, dataset: HierarchicalDataset) -> VarianceFitResult:
-        """Fit (mu, B, W, R) via MoM, ML, or REML."""
-        if dataset.feature_dim != dataset.feature_dim:
-            raise ValueError("invalid feature_dim")
-        mu_0, B_0, W_0, R_0, flags = self._mom_initial(dataset)
-
-        reg_records: Dict[str, RegularizationInfo] = {}
-        B_cur, rB = ensure_spd_with_report(B_0, name="B", min_jitter=self.min_component_var, allow_regularize=self.allow_regularize)
-        W_cur, rW = ensure_spd_with_report(W_0, name="W", min_jitter=self.min_component_var, allow_regularize=self.allow_regularize)
-        R_cur, rR = ensure_spd_with_report(R_0, name="R", min_jitter=self.min_component_var, allow_regularize=self.allow_regularize)
-        reg_records["B"] = rB
-        reg_records["W"] = rW
-        reg_records["R"] = rR
-        mu_cur = mu_0.copy()
-
+        if not isinstance(dataset, HierarchicalDataset):
+            raise TypeError("fit() expects a HierarchicalDataset")
+        if dataset.feature_dim <= 0 or not dataset.speakers:
+            raise ValueError("dataset must have positive feature_dim and at least one speaker")
+        stats, n_partial, n_empty = self._collect(dataset)
+        mu0, B0, R0, W0, flags = self._mom_initial(dataset)
+        reg: Dict[str, RegularizationInfo] = {}
+        B_cur, reg["B"] = ensure_spd_with_report(B0, name="B", min_jitter=self.min_component_var,
+                                                 allow_regularize=self.allow_regularize)
+        W_cur, reg["W"] = ensure_spd_with_report(W0, name="W", min_jitter=self.min_component_var,
+                                                 allow_regularize=self.allow_regularize)
+        R_cur, reg["R"] = ensure_spd_with_report(R0, name="R", min_jitter=self.min_component_var,
+                                                 allow_regularize=self.allow_regularize)
+        mu_cur = mu0.copy()
+        notes: List[str] = []
+        if n_partial:
+            notes.append(f"partial_rows_dropped_from_variance_fit={n_partial}")
+        if n_empty:
+            notes.append(f"sessions_without_complete_rows_dropped={n_empty}")
+        reml = self.method == "reml"
         if self.method == "mom":
-            ll = self._marginal_log_likelihood(dataset, mu_cur, B_cur, W_cur, R_cur)
-            res = VarianceFitResult(
-                method="mom",
-                covariance_structure=self.covariance_structure,
-                population_mean=locked_copy(mu_cur, "mu_hat"),
-                between_speaker_cov=locked_copy(B_cur, "B_hat"),
-                within_session_cov=locked_copy(W_cur, "W_hat"),
-                residual_cov=locked_copy(R_cur, "R_hat"),
-                converged=True,
-                n_iter=1,
-                log_likelihood=ll,
-                boundary_flags=flags,
-                regularization_records=reg_records,
-                notes=["closed-form moment estimator; no iterative optimization required"],
-            )
+            notes.append("closed-form ANOVA-style MoM; unbalanced designs use approximate corrections")
+            ll, _ld = self._ll(stats, mu_cur, B_cur, W_cur, R_cur, reml=False)
+            res = VarianceFitResult("mom", self.covariance_structure,
+                                    locked_copy(mu_cur, "mu"), locked_copy(B_cur, "B"),
+                                    locked_copy(W_cur, "W"), locked_copy(R_cur, "R"),
+                                    True, 1, ll, flags, reg, notes, [ll])
             self.result_ = res
             return res
-
-        # EM updates for hierarchical Gaussian model (with REML correction on speaker dispersion when method=='reml')
+        notes.append("exact EM; reml uses flat prior on mu" if reml else "exact EM on full-data marginal likelihood")
         d = dataset.feature_dim
-        prev_ll = self._marginal_log_likelihood(dataset, mu_cur, B_cur, W_cur, R_cur)
+        S_count = len(dataset.speakers)
+        N_sess = sum(len(s) for s in stats)
+        N_obs = sum(n for s in stats for (n, _, _) in s)
+        ll_prev, ld = self._ll(stats, mu_cur, B_cur, W_cur, R_cur, reml)
+        ll_cur = ll_prev - 0.5 * ld
+        history = [ll_cur]
         converged = False
         n_iter = 0
-
+        I_d = np.eye(d)
         for it in range(1, self.max_iter + 1):
             n_iter = it
-            S_count = max(len(dataset.speakers), 1)
-            reml_scale = float(S_count) / float(max(S_count - 1, 1)) if self.method == "reml" else 1.0
-
-            sum_mu_num = np.zeros(d, dtype=float)
-            sum_mu_prec = np.zeros((d, d), dtype=float)
-
-            acc_B = np.zeros((d, d), dtype=float)
-            acc_W = np.zeros((d, d), dtype=float)
-            acc_R = np.zeros((d, d), dtype=float)
-            cnt_W = 0
-            cnt_R = 0
-
-            for sp in dataset.speakers:
-                sess_stats: List[Tuple[np.ndarray, int, np.ndarray]] = []
-                for y_sj, m_sj in zip(sp.sessions, sp.valid_masks):
-                    rows = _extract_valid_rows(y_sj, m_sj)
-                    n_sj = rows.shape[0]
-                    if n_sj > 0:
-                        sess_stats.append((rows, n_sj, np.mean(rows, axis=0)))
-                if not sess_stats:
+            B_inv = solve_spd(B_cur, I_d)
+            W_inv = solve_spd(W_cur, I_d)
+            R_inv = solve_spd(R_cur, I_d)
+            per_sp = []
+            Lam_mu = np.zeros((d, d))
+            num_mu = np.zeros(d)
+            for s_stats in stats:
+                if not s_stats:
+                    per_sp.append(None)
                     continue
-
-                # Conditional precision for session mean y_bar_{sj} given a_s and mu:
-                # Var(y_bar_{sj} | mu, a_s) = W + R / n_sj
-                prec_a = np.zeros((d, d), dtype=float)
-                rhs_a = np.zeros(d, dtype=float)
-                for _, n_sj, y_bar_sj in sess_stats:
-                    V_sj = W_cur + R_cur / float(n_sj)
-                    V_sj_spd, _ = ensure_spd_with_report(V_sj, name="V_sj", min_jitter=self.min_component_var, allow_regularize=True)
-                    P_sj = solve_spd(V_sj_spd, np.eye(d))
-                    prec_a += P_sj
-                    rhs_a += P_sj @ (y_bar_sj - mu_cur)
-
-                B_spd, _ = ensure_spd_with_report(B_cur, name="B_em", min_jitter=self.min_component_var, allow_regularize=True)
-                B_inv = solve_spd(B_spd, np.eye(d))
-                post_prec_a = B_inv + prec_a
-                post_cov_a = solve_spd(post_prec_a, np.eye(d))
-                post_mean_a = post_cov_a @ rhs_a
-
-                acc_B += (np.outer(post_mean_a, post_mean_a) + post_cov_a) * reml_scale
-
-                # Session effect posterior given a_s and y_bar_{sj}
-                for rows, n_sj, y_bar_sj in sess_stats:
-                    R_spd, _ = ensure_spd_with_report(R_cur, name="R_em", min_jitter=self.min_component_var, allow_regularize=True)
-                    W_spd, _ = ensure_spd_with_report(W_cur, name="W_em", min_jitter=self.min_component_var, allow_regularize=True)
-                    R_inv_n = solve_spd(R_spd, np.eye(d)) * float(n_sj)
-                    W_inv = solve_spd(W_spd, np.eye(d))
-                    post_prec_w = W_inv + R_inv_n
-                    post_cov_w = solve_spd(post_prec_w, np.eye(d))
-                    res_sj = y_bar_sj - mu_cur - post_mean_a
-                    post_mean_w = post_cov_w @ (R_inv_n @ res_sj)
-
-                    acc_W += np.outer(post_mean_w, post_mean_w) + post_cov_w
-                    cnt_W += 1
-
-                    # Within-session residual dispersion
-                    centered = rows - (mu_cur + post_mean_a + post_mean_w)[None, :]
-                    acc_R += centered.T @ centered + n_sj * post_cov_w
-                    cnt_R += n_sj
-
-                # Population mean update contribution
-                J_s = len(sess_stats)
-                V_bar_s = (W_cur + B_cur) / float(max(J_s, 1)) + R_cur / float(max(sum(x[1] for x in sess_stats), 1))
-                V_bar_spd, _ = ensure_spd_with_report(V_bar_s, name="V_bar_s", min_jitter=self.min_component_var, allow_regularize=True)
-                prec_mu = solve_spd(V_bar_spd, np.eye(d))
-                y_sp_bar = np.mean(np.stack([x[2] for x in sess_stats], axis=0), axis=0)
-                sum_mu_prec += prec_mu
-                sum_mu_num += prec_mu @ y_sp_bar
-
-            if np.linalg.cond(sum_mu_prec) < 1e12:
-                mu_next = solve_spd(sum_mu_prec, sum_mu_num)
+                Q_s = np.zeros((d, d))
+                rhs = np.zeros(d)
+                P_js = []
+                for n_j, ybar, _ in s_stats:
+                    V_j = W_cur + R_cur / float(n_j)
+                    P_j = solve_spd(V_j, I_d)
+                    P_js.append(P_j)
+                    Q_s += P_j
+                    rhs += P_j @ ybar
+                Vbar = solve_spd(Q_s, I_d)
+                ybarbar = Vbar @ rhs
+                Ppost = solve_spd(B_inv + Q_s, I_d)
+                per_sp.append((Q_s, Vbar, ybarbar, Ppost, P_js))
+                if reml:
+                    M_inv = solve_spd(B_cur + Vbar, I_d)
+                    Lam_mu += M_inv
+                    num_mu += M_inv @ ybarbar
+            if reml:
+                cov_mu = solve_spd(Lam_mu, I_d)
+                mu_next = cov_mu @ num_mu
             else:
+                cov_mu = np.zeros((d, d))
                 mu_next = mu_cur
-
-            B_next_raw = self._apply_structure(acc_B / float(max(len(dataset.speakers), 1)))
-            W_next_raw = self._apply_structure(acc_W / float(max(cnt_W, 1)))
-            R_next_raw = self._apply_structure(acc_R / float(max(cnt_R, 1)))
-
-            B_next, rB = ensure_spd_with_report(B_next_raw, name="B", min_jitter=self.min_component_var, allow_regularize=self.allow_regularize)
-            W_next, rW = ensure_spd_with_report(W_next_raw, name="W", min_jitter=self.min_component_var, allow_regularize=self.allow_regularize)
-            R_next, rR = ensure_spd_with_report(R_next_raw, name="R", min_jitter=self.min_component_var, allow_regularize=self.allow_regularize)
-
-            ll_next = self._marginal_log_likelihood(dataset, mu_next, B_next, W_next, R_next)
-            delta_param = max(
-                float(np.linalg.norm(mu_next - mu_cur)),
-                float(np.linalg.norm(B_next - B_cur, ord="fro")),
-                float(np.linalg.norm(W_next - W_cur, ord="fro")),
-                float(np.linalg.norm(R_next - R_cur, ord="fro")),
-            )
+            acc_B = np.zeros((d, d))
+            acc_W = np.zeros((d, d))
+            acc_R = np.zeros((d, d))
+            mu_num = np.zeros(d)
+            mu_den = 0.0
+            for s_stats, pack in zip(stats, per_sp):
+                if pack is None:
+                    continue
+                Q_s, Vbar, ybarbar, Ppost, P_js = pack
+                if reml:
+                    G = B_cur @ solve_spd(B_cur + Vbar, I_d)
+                    m_a = G @ (ybarbar - mu_next)
+                    cov_a = Ppost + G @ cov_mu @ G.T
+                    cov_mu_a = Ppost + (I_d - G) @ cov_mu @ (I_d - G).T
+                else:
+                    rhs_a = np.zeros(d)
+                    for (n_j, ybar, _), P_j in zip(s_stats, P_js):
+                        rhs_a += P_j @ (ybar - mu_cur)
+                    m_a = Ppost @ rhs_a
+                    cov_a = Ppost
+                    cov_mu_a = Ppost
+                acc_B += np.outer(m_a, m_a) + cov_a
+                mu_used = mu_next if reml else mu_cur
+                for (n_j, ybar, S_j), P_j in zip(s_stats, P_js):
+                    C_j = solve_spd(W_inv + float(n_j) * R_inv, I_d)
+                    K_j = C_j @ (float(n_j) * R_inv)
+                    r = ybar - mu_used - m_a
+                    m_w = K_j @ r
+                    acc_W += np.outer(m_w, m_w) + C_j + K_j @ cov_mu_a @ K_j.T
+                    e = (I_d - K_j) @ r
+                    acc_R += S_j + float(n_j) * (np.outer(e, e) + (I_d - K_j) @ cov_mu_a @ (I_d - K_j).T + C_j)
+                    if not reml:
+                        mu_num += float(n_j) * (ybar - m_a - m_w)
+                        mu_den += float(n_j)
+            if not reml:
+                mu_next = mu_num / max(mu_den, 1.0)
+            B_raw = self._apply_structure(acc_B / float(max(S_count, 1)))
+            W_raw = self._apply_structure(acc_W / float(max(N_sess, 1)))
+            R_raw = self._apply_structure(acc_R / float(max(N_obs, 1)))
+            B_next, rB = ensure_spd_with_report(B_raw, name="B", min_jitter=self.min_component_var,
+                                                allow_regularize=self.allow_regularize)
+            W_next, rW = ensure_spd_with_report(W_raw, name="W", min_jitter=self.min_component_var,
+                                                allow_regularize=self.allow_regularize)
+            R_next, rR = ensure_spd_with_report(R_raw, name="R", min_jitter=self.min_component_var,
+                                                allow_regularize=self.allow_regularize)
+            reg = {"B": rB, "W": rW, "R": rR}
+            ll_full, ld = self._ll(stats, mu_next, B_next, W_next, R_next, reml)
+            ll_next = ll_full - 0.5 * ld
+            history.append(ll_next)
+            delta = max(float(np.linalg.norm(mu_next - mu_cur)),
+                        float(np.linalg.norm(B_next - B_cur, ord="fro")),
+                        float(np.linalg.norm(W_next - W_cur, ord="fro")),
+                        float(np.linalg.norm(R_next - R_cur, ord="fro")))
             mu_cur, B_cur, W_cur, R_cur = mu_next, B_next, W_next, R_next
-            reg_records = {"B": rB, "W": rW, "R": rR}
-
-            if delta_param < self.tol and abs(ll_next - prev_ll) < self.tol:
+            if delta < self.tol and abs(ll_next - ll_cur) < self.tol:
                 converged = True
-                prev_ll = ll_next
+                ll_cur = ll_next
                 break
-            prev_ll = ll_next
-
-        res = VarianceFitResult(
-            method=self.method,
-            covariance_structure=self.covariance_structure,
-            population_mean=locked_copy(mu_cur, "mu_hat"),
-            between_speaker_cov=locked_copy(B_cur, "B_hat"),
-            within_session_cov=locked_copy(W_cur, "W_hat"),
-            residual_cov=locked_copy(R_cur, "R_hat"),
-            converged=converged,
-            n_iter=n_iter,
-            log_likelihood=float(prev_ll),
-            boundary_flags=flags,
-            regularization_records=reg_records,
-            notes=[f"{self.method.upper()} hierarchical estimation; covariance_structure={self.covariance_structure}"],
-        )
+            ll_cur = ll_next
+        for nm, arr in (("B", B_cur), ("W", W_cur), ("R", R_cur)):
+            if float(np.min(np.linalg.eigvalsh(arr))) <= 10.0 * self.min_component_var:
+                flags.append(f"{nm}_near_zero_at_fit")
+        res = VarianceFitResult(self.method, self.covariance_structure,
+                                locked_copy(mu_cur, "mu"), locked_copy(B_cur, "B"),
+                                locked_copy(W_cur, "W"), locked_copy(R_cur, "R"),
+                                converged, n_iter, float(ll_cur), flags, reg, notes, history)
         self.result_ = res
         return res
 
 
 class RobustHierarchicalEstimator:
-    """Explicitly labeled IRLS/Student-t scale-mixture approximation for heavy-tailed/outlier data.
+    """IRLS/Student-t approximation that downweights outlying SPEAKER-level means.
 
-    Kept strictly distinct from Gaussian MoM/ML/REML: downweights outlier sessions/observations
-    via Student-t weights u_k = (nu + d) / (nu + d_k^2). Not a Gaussian MLE.
+    W and R are frozen from a Gaussian REML initialization; observation-level
+    outliers are NOT downweighted (documented limitation). Not a Gaussian MLE.
     """
 
-    def __init__(self, nu: float = 4.0, max_iter: int = 80, tol: float = 1e-6) -> None:
+    def __init__(self, nu=4.0, max_iter=80, tol=1e-6) -> None:
         if float(nu) <= 2.0:
             raise ValueError("nu must be > 2.0 for finite second moments")
         self.nu = float(nu)
@@ -3115,67 +3211,67 @@ class RobustHierarchicalEstimator:
         self.tol = float(tol)
 
     def fit(self, dataset: HierarchicalDataset) -> VarianceFitResult:
-        gaussian_init = VarianceComponentEstimator(method="reml", max_iter=50).fit(dataset)
+        init = VarianceComponentEstimator(method="reml", max_iter=50).fit(dataset)
         d = dataset.feature_dim
-        mu = gaussian_init.population_mean.copy()
-        B = gaussian_init.between_speaker_cov.copy()
-        W = gaussian_init.within_session_cov.copy()
-        R = gaussian_init.residual_cov.copy()
-
+        mu = init.population_mean.copy()
+        B = init.between_speaker_cov.copy()
+        W = init.within_session_cov.copy()
+        R = init.residual_cov.copy()
+        I_d = np.eye(d)
+        B, rB = ensure_spd_with_report(B, name="B_robust_init")
+        sp_summaries = []
+        for sp in dataset.speakers:
+            stats = []
+            for y_sj, m_sj in zip(sp.sessions, sp.valid_masks):
+                rows = _complete_rows(y_sj, m_sj)
+                if rows.shape[0]:
+                    stats.append((int(rows.shape[0]), rows.mean(axis=0)))
+            if not stats:
+                continue
+            Q = np.zeros((d, d))
+            rhs = np.zeros(d)
+            for n_j, ybar in stats:
+                P_j = solve_spd(W + R / float(n_j), I_d)
+                Q += P_j
+                rhs += P_j @ ybar
+            Vbar = solve_spd(Q, I_d)
+            sp_summaries.append((Vbar, Vbar @ rhs))
         converged = False
         n_iter = 0
         for it in range(1, self.max_iter + 1):
             n_iter = it
-            weights_sp: List[float] = []
-            sp_means: List[np.ndarray] = []
-            for sp in dataset.speakers:
-                sess_means = []
-                for y_sj, m_sj in zip(sp.sessions, sp.valid_masks):
-                    rows = _extract_valid_rows(y_sj, m_sj)
-                    if rows.shape[0] > 0:
-                        sess_means.append(np.mean(rows, axis=0))
-                if not sess_means:
-                    continue
-                y_bar = np.mean(np.stack(sess_means, axis=0), axis=0)
-                V_marg, _ = ensure_spd_with_report(B + W / len(sess_means), name="V_marg")
-                diff = y_bar - mu
+            weights, means = [], []
+            for Vbar, ybar in sp_summaries:
+                V_marg, _ = ensure_spd_with_report(B + Vbar, name="V_marg")
+                diff = ybar - mu
                 d2 = float(diff @ solve_spd(V_marg, diff))
-                w_k = (self.nu + d) / (self.nu + max(d2, 0.0))
-                weights_sp.append(w_k)
-                sp_means.append(y_bar)
-
-            if not sp_means:
+                weights.append((self.nu + d) / (self.nu + max(d2, 0.0)))
+                means.append(ybar)
+            if not means:
                 break
-            w_arr = np.asarray(weights_sp, dtype=float)
-            S_arr = np.stack(sp_means, axis=0)
-            mu_next = np.sum(w_arr[:, None] * S_arr, axis=0) / np.sum(w_arr)
-            centered = S_arr - mu_next[None, :]
-            B_raw = (centered.T @ (w_arr[:, None] * centered)) / max(np.sum(w_arr) - 1.0, 1.0)
+            w = np.asarray(weights)
+            S_arr = np.stack(means)
+            mu_next = np.sum(w[:, None] * S_arr, axis=0) / np.sum(w)
+            centered = S_arr - mu_next
+            B_raw = (centered.T @ (w[:, None] * centered)) / max(float(np.sum(w)) - 1.0, 1.0)
             B_next, rB = ensure_spd_with_report(B_raw, name="B_robust")
             delta = float(np.linalg.norm(mu_next - mu)) + float(np.linalg.norm(B_next - B, ord="fro"))
             mu, B = mu_next, B_next
             if delta < self.tol:
                 converged = True
                 break
-
-        reg_recs = {
-            "B": RegularizationInfo(True, 0.0, 0.0, 0.0, 0.0, "robust_student_t_approximation"),
-            "W": gaussian_init.regularization_records.get("W", RegularizationInfo(False, 0.0, 0.0, 0.0, 0.0, "from_reml")),
-            "R": gaussian_init.regularization_records.get("R", RegularizationInfo(False, 0.0, 0.0, 0.0, 0.0, "from_reml")),
-        }
+        reg = {"B": rB,
+               "W": init.regularization_records.get("W", RegularizationInfo(False, 0.0, 0.0, 0.0, 0.0, "from_reml")),
+               "R": init.regularization_records.get("R", RegularizationInfo(False, 0.0, 0.0, 0.0, 0.0, "from_reml"))}
         return VarianceFitResult(
-            method=f"robust_student_t(nu={self.nu})",
-            covariance_structure="full",
+            method=f"robust_student_t(nu={self.nu})", covariance_structure="full",
             population_mean=locked_copy(mu, "mu_robust"),
             between_speaker_cov=locked_copy(B, "B_robust"),
             within_session_cov=locked_copy(W, "W_robust"),
             residual_cov=locked_copy(R, "R_robust"),
-            converged=converged,
-            n_iter=n_iter,
-            log_likelihood=float("nan"),
-            boundary_flags=list(gaussian_init.boundary_flags),
-            regularization_records=reg_recs,
-            notes=["APPROXIMATED/ROBUST estimator: downweights outliers; not a Gaussian MLE"],
+            converged=converged, n_iter=n_iter, log_likelihood=float("nan"),
+            boundary_flags=list(init.boundary_flags), regularization_records=reg,
+            notes=["APPROXIMATED/ROBUST: downweights speaker-level means only; W,R frozen from Gaussian REML init; not a Gaussian MLE"],
         )
 
 
@@ -3196,7 +3292,7 @@ from .model import HierarchicalConfig, generate_hierarchical_dataset
 from .variance import VarianceComponentEstimator
 
 
-def plot_p14_diagnostics(save_path: Optional[str] = None, show: bool = False, seed: int = 20261128):
+def plot_p14_diagnostics(save_path: Optional[str] = None, show: bool = False, seed: int = 20261128, experiments=None):
     """Generate multi-panel synthetic diagnostic figure for P1.4."""
     try:
         import matplotlib
@@ -3294,7 +3390,7 @@ def plot_p14_diagnostics(save_path: Optional[str] = None, show: bool = False, se
     axes[1, 1].legend(fontsize=7)
 
     # (2, 0) Credible-interval coverage across replications
-    exp_res = run_p14_experiments(seed=seed)
+    exp_res = experiments if experiments is not None else run_p14_experiments(seed=seed)
     cal = exp_res["exp11_posterior_calibration"]
     axes[2, 0].bar(["nominal", "empirical_mean"], [cal["nominal_level"], cal["mean_coverage"]])
     axes[2, 0].set_ylim(0.0, 1.05)
@@ -4344,7 +4440,7 @@ DIFFERS FROM P1.2 GaussianObservation:
   * log_likelihood does NOT decompose as sum_t log_prob_t.
   * row_mask is NOT supported. Dropping rows from a correlated sequence
     changes the process; proper missing-data handling requires Kalman
-    filtering (deferred to P1.4).
+    filtering (a Kalman filter remains deferred; P1.4 marginalises exactly via dense covariance for hierarchical session means).
 
 Does not modify any P1.1 or P1.2 class. latent_stack remains oracle-only.
 """
@@ -4424,7 +4520,7 @@ class AR1GaussianObservation:
         if not np.all(np.isfinite(y)):
             raise ValueError(
                 "non-finite values in y; AR(1) missing-data handling is "
-                "deferred to P1.4")
+                "not implemented here (P1.4 provides exact dense marginalisation for hierarchical sessions)")
         return self.log_prob(y, z)
 
     def describe(self):
@@ -5151,7 +5247,7 @@ FILE: artifacts/p12_summary.json
 =======================================================================
 {
   "_provenance": {
-    "generated_utc": "2026-11-29T07:21:05.110894+00:00",
+    "generated_utc": "2026-11-29T08:59:41.390673+00:00",
     "model_fingerprints": {
       "exp1": "a0f5d631c4c9cf62812d385d2909d08e860bc1fa1b48e4533f1584e9e84626df",
       "exp2_t": "0fdeb9575490a0b54db2e20e2734063973644f504b9367c58f510839a5e27fce",
@@ -5161,7 +5257,7 @@ FILE: artifacts/p12_summary.json
     "p11_config_hash": "569d9bcece4c536c0140f937c20e05a69f36dbf88736fbfb3853d5a83c7ee695",
     "seed": 20261128,
     "versions": {
-      "ais0": "1.3.0",
+      "ais0": "1.4.0",
       "numpy": "2.5.4",
       "python": "3.14.10"
     }
@@ -5252,7 +5348,7 @@ FILE: artifacts/p13_summary.json
 =======================================================================
 {
   "_provenance": {
-    "generated_utc": "2026-11-29T07:21:16.616579+00:00",
+    "generated_utc": "2026-11-29T08:59:48.011882+00:00",
     "model_fingerprints": {
       "exp1": "301995e98b8e6ea2a5189a7584d4c967685073485dbcbdbbc3daafda3db244b8",
       "exp10_true": "651f62a5a6290fe3eb840f8f4254428844d44f1191e2997a64ee9c83ec9f3661",
@@ -5263,7 +5359,7 @@ FILE: artifacts/p13_summary.json
     },
     "seed": 20261128,
     "versions": {
-      "ais0": "1.3.0",
+      "ais0": "1.4.0",
       "numpy": "2.5.4",
       "python": "3.14.10"
     }
@@ -5418,22 +5514,22 @@ FILE: artifacts/p14_summary.json
 =======================================================================
 {
   "_provenance": {
-    "generated_utc": "2026-11-29T07:22:56.767412+00:00",
+    "generated_utc": "2026-11-29T09:00:16.298524+00:00",
     "is_synthetic": true,
     "phase": "P1.4",
     "seed": 20261128,
     "versions": {
-      "ais0": "1.3.0",
+      "ais0": "1.4.0",
       "numpy": "2.5.4",
       "python": "3.14.10"
     }
   },
   "experiments": {
     "exp10_model_misspecification": {
-      "reml_B_err": 0.5214710769949826,
-      "reml_mu_err": 0.46157229729193866,
-      "robust_B_err": 0.04856001323529213,
-      "robust_mu_err": 0.22850576745648724
+      "reml_B_err": 0.4556769499464344,
+      "reml_mu_err": 0.4615722972919385,
+      "robust_B_err": 0.06981154953660673,
+      "robust_mu_err": 0.23735609956760595
     },
     "exp11_posterior_calibration": {
       "interpretation_note": "Reports repeated-simulation coverage when evaluated against true theta_s; distinguish model-assumed posterior credible coverage from frequentist repetition coverage.",
@@ -5443,64 +5539,64 @@ FILE: artifacts/p14_summary.json
       "std_coverage_across_replications": 0.05766060841434007
     },
     "exp12_population_shift": {
-      "mae_with_shifted_prior": 0.39901503684227574,
-      "mae_with_unshifted_prior": 1.0859444293665854
+      "mae_with_shifted_prior": 0.39901503684226025,
+      "mae_with_unshifted_prior": 1.0859444293656182
     },
     "exp1_known_scalar_hierarchy": {
-      "B_frob_err": 0.35362445704287704,
-      "R_frob_err": 0.011269337517408495,
-      "W_frob_err": 0.061931132106304077,
+      "B_frob_err": 0.372604947062264,
+      "R_frob_err": 0.011269337527429313,
+      "W_frob_err": 0.04115780765051824,
       "converged": true,
-      "mu_err": 0.21669043831260604
+      "mu_err": 0.21669043831261003
     },
     "exp2_posterior_shrinkage": {
-      "mean_posterior_var": 0.2656250000001099,
-      "posterior_mse": 0.1610516796115882,
+      "mean_posterior_var": 0.265625,
+      "posterior_mse": 0.16105167961158465,
       "raw_mse": 0.4798179678200547
     },
     "exp3_repeated_obs_one_session": {
       "floor_bounded_by_W_plus_B": true,
       "posterior_var_by_obs_count": {
-        "1": 0.6428571428572705,
-        "200": 0.4459833795016919,
-        "25": 0.45652173913073024,
-        "5": 0.50000000000025
+        "1": 0.6428571428571429,
+        "200": 0.44598337950138495,
+        "25": 0.45652173913043487,
+        "5": 0.49999999999999994
       }
     },
     "exp4_independent_session_accumulation": {
       "monotone_decrease": true,
       "posterior_var_by_session_count": {
-        "1": 0.3984962406018655,
-        "15": 0.04229848363932689,
-        "2": 0.24882629108009435,
-        "5": 0.11699779249463717
+        "1": 0.3984962406015037,
+        "15": 0.042298483639265756,
+        "2": 0.24882629107981225,
+        "5": 0.11699779249448124
       }
     },
     "exp5_unequal_session_lengths": {
-      "var_n1_session": 0.7058823529412629,
-      "var_n50_session": 0.30555555555603786
+      "var_n1_session": 0.7058823529411764,
+      "var_n50_session": 0.3055555555555555
     },
     "exp6_correlated_ar1_noise": {
-      "ar1_aware_post_var": 0.1526045487896744,
-      "iid_assumed_post_var": 0.09774436090252697
+      "ar1_aware_post_var": 0.15260454878943508,
+      "iid_assumed_post_var": 0.09774436090225565
     },
     "exp7_variance_recovery_by_sample_size": {
       "20": {
-        "B_err": 0.4859517683342722,
-        "R_err": 0.035949491755683294,
-        "W_err": 0.1671948872074525,
+        "B_err": 0.5210730491442819,
+        "R_err": 0.03594949190295271,
+        "W_err": 0.04898392520610456,
         "boundary_flags": []
       },
       "5": {
-        "B_err": 0.230124419580215,
-        "R_err": 0.019065615182020212,
-        "W_err": 0.13942761945732818,
+        "B_err": 0.29034766992689476,
+        "R_err": 0.01906561553622166,
+        "W_err": 0.010028134175750492,
         "boundary_flags": []
       },
       "60": {
-        "B_err": 0.027150773848730658,
-        "R_err": 0.004174693418602993,
-        "W_err": 0.17242825709234738,
+        "B_err": 0.004246040179602284,
+        "R_err": 0.004174693464273016,
+        "W_err": 0.05364402430294657,
         "boundary_flags": []
       }
     },
@@ -5542,13 +5638,132 @@ FILE: artifacts/p14_summary.json
       "total_sessions": 20
     },
     "exp9_feature_covariance": {
-      "B_frob_err_diag": 1.0286015215702082,
-      "B_frob_err_full": 0.2811088948384398
+      "B_frob_err_diag": 1.0270513019993406,
+      "B_frob_err_full": 0.2757111667605258
     },
     "is_synthetic": true,
     "seed": 20261128
   }
 }
+
+=======================================================================
+FILE: b.sh
+=======================================================================
+#!/usr/bin/env bash
+# repo-to-txt.sh — dump repo text files into ./EcoFac.txt
+set -euo pipefail
+
+if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) )); then
+    echo "error: need bash >= 4.4 (found $BASH_VERSION)" >&2; exit 1
+fi
+
+REPO_ROOT="${1:-.}"
+[[ -d "$REPO_ROOT" ]] || { echo "error: not a directory: $REPO_ROOT" >&2; exit 1; }
+cd "$REPO_ROOT"
+
+OUTPUT="AIS-0.txt"
+
+# ---- 1. Enumerate -----------------------------------------------------------
+# If we're in a git work-tree, git already knows what's "source":
+#   --cached            tracked files
+#   --others            untracked files…
+#   --exclude-standard  …minus anything matched by .gitignore
+# .eco.bak, .venv/, __pycache__/, *.pyc, *.egg-info/ are all in .gitignore
+# already — git drops them for us. No list to maintain.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    mapfile -t CANDIDATES < <(git ls-files --cached --others --exclude-standard | sort)
+else
+    # Fallback for non-git trees — keep the find chain as a safety net.
+    mapfile -t CANDIDATES < <(
+        find . -type f \
+            -not -path './.git/*'                   \
+            -not -path '*/.git/*'                   \
+            -not -path '*/.eco.bak/*'               \
+            -not -path '*/__pycache__/*'            \
+            -not -path '*/.mypy_cache/*'            \
+            -not -path '*/.pytest_cache/*'          \
+            -not -path '*/.ruff_cache/*'            \
+            -not -path '*/.tox/*'                   \
+            -not -path '*/.eggs/*'                  \
+            -not -path '*/.cache/*'                 \
+            -not -path '*/.ipynb_checkpoints/*'     \
+            -not -path '*/.vscode/*'                \
+            -not -path '*/.idea/*'                  \
+            -not -path '*/node_modules/*'           \
+            -not -path '*/.venv/*'                  \
+            -not -path '*/venv/*'                   \
+            -not -path '*/env/*'                    \
+            -not -path '*/virtualenv/*'             \
+            -not -path '*/.virtualenv/*'            \
+            -not -path '*/site-packages/*'          \
+            -not -path '*/htmlcov/*'                \
+            -not -path '*/*.egg-info/*'             \
+            -not -path '*/*.dist-info/*'            \
+            -not -path '*/.ecofac.bak/*'            \
+            -not -path './build/*'                  \
+	    -not -path '*.sh' \
+            -not -path './dist/*'                   \
+            -not -name '*.pyc'   -not -name '*.pyo' -not -name '*.pyd' \
+            -not -name '*.so'    -not -name '*.dylib' -not -name '*.dll' -not -name '*.exe' \
+            -not -name '*.egg'   -not -name '.coverage' -not -name 'coverage.xml' \
+            -not -name '*.db'    -not -name '*.sqlite' -not -name '*.sqlite3' \
+            -not -name '*.log'   -not -name '.DS_Store' \
+            -not -name '*.zip'   -not -name '*.tar'   -not -name '*.tgz'  \
+            -not -name '*.gz'    -not -name '*.bz2'   -not -name '*.xz'   -not -name '*.7z' \
+            -not -name '*.png'   -not -name '*.jpg'   -not -name '*.jpeg' \
+            -not -name '*.gif'   -not -name '*.bmp'   -not -name '*.ico'  \
+            -not -name '*.webp'  -not -name '*.svg'   -not -name '*.pdf'  \
+            -not -name '*.woff'  -not -name '*.woff2' -not -name '*.ttf'  \
+            -not -name '*.otf'   -not -name '*.eot'   \
+            -not -name '*.mp3'   -not -name '*.mp4'   -not -name '*.mov'  -not -name '*.wav' \
+            | sort
+    )
+fi
+
+# ---- 2. Filter (self, meta, binary sniff) -----------------------------------
+FILES=()
+for f in "${CANDIDATES[@]}"; do
+    # strip leading ./ that find emits, but git ls-files does not
+    f="${f#./}"
+    [[ -f "$f" ]] || continue
+    # never include our own output or the tree dump
+    [[ "$f" == "$OUTPUT"  ]] && continue
+    [[ "$f" == "tree.txt" ]] && continue
+    # binary sniff
+    if [[ -s "$f" ]] && ! grep -Iq . -- "$f" 2>/dev/null; then
+        continue
+    fi
+    FILES+=("$f")
+done
+
+# ---- 3. Header + index ------------------------------------------------------
+{
+    echo "# EcoFac — Whole Project Repository Snapshot"
+    echo "# Generated : $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+    echo "# Root      : $(pwd)"
+    echo "# Files     : ${#FILES[@]}"
+    echo ""
+    echo "## File Index"
+    echo ""
+    for f in "${FILES[@]}"; do echo "  $f"; done
+    echo ""
+} > "$OUTPUT"
+
+# ---- 4. Contents ------------------------------------------------------------
+for f in "${FILES[@]}"; do
+    {
+        echo "======================================================================="
+        echo "FILE: $f"
+        echo "======================================================================="
+        cat -- "$f"
+        echo ""
+        echo ""
+    } >> "$OUTPUT"
+done
+
+printf 'Wrote %s — %d files, %s bytes\n' \
+       "$OUTPUT" "${#FILES[@]}" "$(wc -c < "$OUTPUT")"
+
 
 =======================================================================
 FILE: examples/demo.py
@@ -5703,11 +5918,13 @@ def run_experiments(outdir):
     fingerprints["exp2_t_matched"] = model_fingerprint(t_matched)
     z = np.zeros((200, 4))
     y = t_model.sample(z, rng)
-    y_out = y.copy(); y_out[0, 0] += 20.0
+    y_out = y.copy()
+    y_out[0, 0] += 20.0
     g_drop = g_model.log_likelihood(y, z) - g_model.log_likelihood(y_out, z)
     t_drop = t_model.log_likelihood(y, z) - t_model.log_likelihood(y_out, z)
     ym = t_matched.sample(z, rng)
-    ym_out = ym.copy(); ym_out[0, 0] += 20.0
+    ym_out = ym.copy()
+    ym_out[0, 0] += 20.0
     gm_drop = g_model.log_likelihood(ym, z) - g_model.log_likelihood(ym_out, z)
     tm_drop = t_matched.log_likelihood(ym, z) - t_matched.log_likelihood(ym_out, z)
     summary["exp2_heavy_tail"] = {
@@ -6187,6 +6404,7 @@ def main() -> None:
             save_path=os.path.join(args.outdir, "p14_diagnostics.png"),
             show=False,
             seed=args.seed,
+            experiments=results,
         )
 
 
@@ -6203,9 +6421,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ais0"
-description = "AIS-0: ground-truth-first synthetic data (P1.1), observation models (P1.2), AR(1) temporal noise (P1.3)"
+description = "AIS-0: ground-truth-first synthetic data (P1.1), observation models (P1.2), AR(1) temporal noise (P1.3), hierarchical speaker baselines (P1.4)"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dynamic = ["version"]
 dependencies = ["numpy>=1.20"]
 
@@ -6217,16 +6435,15 @@ dev = ["pytest>=7.0", "hypothesis>=6.0", "matplotlib>=3.3", "ruff>=0.4", "mypy>=
 include = ["ais0*"]
 
 [tool.setuptools.dynamic]
-version = {attr = "ais0.__version__"}
+version = {attr = "ais0._version.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F"]
@@ -6529,7 +6746,7 @@ def test_feature_dim_mismatch_raises():
 =======================================================================
 FILE: tests/test_demos.py
 =======================================================================
-"""Smoke-test all three demos end to end.
+"""Smoke-test all four demos end to end.
 
 The demos generate the audit evidence, so a typo in them must fail pytest --
 not a late pipeline step. They run as subprocesses into a temp outdir, so the
@@ -6588,10 +6805,27 @@ def test_p13_demo_runs_and_records_provenance(tmp_path):
     assert prov["model_fingerprints"], "P1.3 provenance must record model parameters"
     # headline results, pinned
     assert data["exp8_joint_vs_factorized"]["diff"] < 1e-9
-    assert data["exp7_recovery_max_err"] == 0.0
+    assert data["exp7_recovery_max_err"] <= 1e-12  # BLAS roundoff (~1 ulp), not bit-exact
     assert data["exp11_q_vs_p"]["diff"] > 1.0
     assert data["exp10_wrong_phi"]["ll_true"] > data["exp10_wrong_phi"]["ll_wrong"]
     assert data["exp9_independence_misuse"]["n_eff_true"] < 0.2 * data["exp9_independence_misuse"]["n_eff_naive"]
+
+
+def test_p14_demo_runs_and_records_provenance(tmp_path):
+    r = subprocess.run(
+        [sys.executable, os.path.join(ROOT, "examples", "demo_p14.py"),
+         "--outdir", str(tmp_path), "--no-plot"],
+        capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    path = tmp_path / "p14_summary.json"
+    assert path.exists()
+    data = _load(path)
+    prov = data["_provenance"]
+    assert prov["phase"] == "P1.4" and prov["seed"] == 20261128
+    assert "numpy" in prov["versions"]
+    exp = data["experiments"]
+    assert exp["exp8_identifiability_failure"]["status"]["within_session_W"] == "non_identifiable"
+    assert exp["exp4_independent_session_accumulation"]["monotone_decrease"] is True
 
 
 =======================================================================
@@ -7015,7 +7249,6 @@ FILE: tests/test_hierarchical_model.py
 =======================================================================
 """Tests for P1.4 hierarchical model, dataset generation, and reproducibility."""
 import numpy as np
-import pytest
 
 from ais0 import ExperimentConfig, SyntheticGenerator
 from ais0.hierarchical import (
@@ -7112,6 +7345,60 @@ def test_boundary_and_psd_regularization_reported():
     reg_mat, info = ensure_spd_with_report(singular, name="B_test", allow_regularize=True)
     assert info.applied is True
     assert float(np.min(np.linalg.eigvalsh(reg_mat))) > 0.0
+
+
+def test_zero_variance_component_pipeline():
+    from ais0.hierarchical import SpeakerBaselineEstimator
+    cfg = HierarchicalConfig(feature_dim=1, between_speaker_cov=[[1.0]],
+                             within_session_cov=[[0.0]], residual_cov=[[0.5]],
+                             n_speakers=4, sessions_per_speaker=2, obs_per_session=5, seed=7)
+    ds = generate_hierarchical_dataset(cfg)
+    est = SpeakerBaselineEstimator.fit_population(ds.true_population_mean, ds.true_B,
+                                                  ds.true_W, ds.true_R, covariance_source="known")
+    pe = est.estimate_speaker(ds.speakers[0])
+    assert np.all(np.isfinite(pe.posterior_mean))
+    assert float(pe.posterior_cov[0, 0]) <= float(ds.true_B[0, 0]) + 1e-6
+
+
+def test_partial_rows_reported_not_silent():
+    from ais0.hierarchical import HierarchicalDataset, SpeakerSessionData
+    y = np.array([[1.0, np.nan], [np.nan, 2.0], [3.0, 4.0]])
+    m = np.isfinite(y)
+    sp = SpeakerSessionData("s", [y], [m])
+    ds = HierarchicalDataset([sp], feature_dim=2)
+    fit = VarianceComponentEstimator(method="mom").fit(ds)
+    assert any("partial_rows_dropped" in n for n in fit.notes)
+
+
+def test_em_ll_history_monotone_ml():
+    cfg = HierarchicalConfig(feature_dim=1, population_mean=[1.0],
+                             between_speaker_cov=[[1.0]], within_session_cov=[[0.5]],
+                             residual_cov=[[0.5]], n_speakers=12, sessions_per_speaker=3,
+                             obs_per_session=6, seed=13)
+    ds = generate_hierarchical_dataset(cfg)
+    fit = VarianceComponentEstimator(method="ml", max_iter=60).fit(ds)
+    hist = np.asarray(fit.ll_history)
+    assert np.all(np.diff(hist) >= -1e-6)
+
+
+def test_ar1_option_guards():
+    with pytest.raises(ValueError):
+        HierarchicalConfig(ar1_Q=np.eye(1))
+    with pytest.raises(ValueError):
+        HierarchicalConfig(ar1_phi=0.5, ar1_A=np.eye(1) * 0.5)
+    with pytest.raises(ValueError):
+        HierarchicalConfig(ar1_phi=0.5, heavy_tail_df=3.0)
+    with pytest.raises(ValueError):
+        HierarchicalConfig(ar1_phi=0.5, residual_cov=[[1.0, 0.3], [0.3, 1.0]], feature_dim=2)
+
+
+def test_effective_information_vector_trace():
+    cfg = HierarchicalConfig(feature_dim=2, n_speakers=1, sessions_per_speaker=1,
+                             obs_per_session=10, seed=3)
+    ds = generate_hierarchical_dataset(cfg)
+    eff = HierarchicalDiagnostics.effective_information_summary(ds, [1.0, 1.0], [0.5, 0.5], [1.0, 1.0])
+    sp = eff["speakers"][0]
+    assert sp["equiv_independent_sessions"] == pytest.approx(1.0 / (1.0 + 2.0 / 10.0), rel=1e-9)
 
 
 =======================================================================
@@ -7289,13 +7576,16 @@ TESTS = [v for k, v in list(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
     if not __debug__:
-        print("ERROR: -O disables assertions"); sys.exit(2)
+        print("ERROR: -O disables assertions")
+        sys.exit(2)
     fails = 0
     for t in TESTS:
         try:
-            t(); print("PASS  {}".format(t.__name__))
+            t()
+            print("PASS  {}".format(t.__name__))
         except Exception as e:
-            print("FAIL  {}: {}".format(t.__name__, e)); fails += 1
+            print("FAIL  {}: {}".format(t.__name__, e))
+            fails += 1
     sys.exit(0 if fails == 0 else 1)
 
 
@@ -7327,7 +7617,9 @@ def test_additive_H_shape_and_values():
 def test_additive_H_subset_output_dims():
     H = additive_H(3, output_dims=[0, 2])
     z = np.zeros(12)
-    z[0] = 1.0; z[6] = 2.0; z[9] = 3.0
+    z[0] = 1.0
+    z[6] = 2.0
+    z[9] = 3.0
     assert np.allclose(H @ z, [6.0, 0.0])
 
 
@@ -7432,13 +7724,16 @@ TESTS = [v for k, v in list(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
     if not __debug__:
-        print("ERROR: -O disables assertions"); sys.exit(2)
+        print("ERROR: -O disables assertions")
+        sys.exit(2)
     fails = 0
     for t in TESTS:
         try:
-            t(); print("PASS  {}".format(t.__name__))
+            t()
+            print("PASS  {}".format(t.__name__))
         except Exception as e:
-            print("FAIL  {}: {}".format(t.__name__, e)); fails += 1
+            print("FAIL  {}: {}".format(t.__name__, e))
+            fails += 1
     sys.exit(0 if fails == 0 else 1)
 
 
@@ -7532,13 +7827,16 @@ TESTS = [v for k, v in list(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
     if not __debug__:
-        print("ERROR: -O disables assertions"); sys.exit(2)
+        print("ERROR: -O disables assertions")
+        sys.exit(2)
     fails = 0
     for t in TESTS:
         try:
-            t(); print("PASS  {}".format(t.__name__))
+            t()
+            print("PASS  {}".format(t.__name__))
         except Exception as e:
-            print("FAIL  {}: {}".format(t.__name__, e)); fails += 1
+            print("FAIL  {}: {}".format(t.__name__, e))
+            fails += 1
     sys.exit(0 if fails == 0 else 1)
 
 
@@ -7991,13 +8289,16 @@ def test_exp_sampling_reproducible():
 TESTS = [v for k, v in list(globals().items()) if k.startswith("test_")]
 if __name__ == "__main__":
     if not __debug__:
-        print("ERROR: -O disables assertions"); sys.exit(2)
+        print("ERROR: -O disables assertions")
+        sys.exit(2)
     fails = 0
     for t in TESTS:
         try:
-            t(); print("PASS  {}".format(t.__name__))
+            t()
+            print("PASS  {}".format(t.__name__))
         except Exception as e:
-            print("FAIL  {}: {}".format(t.__name__, e)); fails += 1
+            print("FAIL  {}: {}".format(t.__name__, e))
+            fails += 1
     sys.exit(0 if fails == 0 else 1)
 
 
@@ -8208,13 +8509,16 @@ TESTS = [v for k, v in list(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
     if not __debug__:
-        print("ERROR: -O disables assertions"); sys.exit(2)
+        print("ERROR: -O disables assertions")
+        sys.exit(2)
     fails = 0
     for t in TESTS:
         try:
-            t(); print("PASS  {}".format(t.__name__))
+            t()
+            print("PASS  {}".format(t.__name__))
         except Exception as e:
-            print("FAIL  {}: {}".format(t.__name__, e)); fails += 1
+            print("FAIL  {}: {}".format(t.__name__, e))
+            fails += 1
     sys.exit(0 if fails == 0 else 1)
 
 
@@ -8308,13 +8612,16 @@ TESTS = [v for k, v in list(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":
     if not __debug__:
-        print("ERROR: -O disables assertions"); sys.exit(2)
+        print("ERROR: -O disables assertions")
+        sys.exit(2)
     fails = 0
     for t in TESTS:
         try:
-            t(); print("PASS  {}".format(t.__name__))
+            t()
+            print("PASS  {}".format(t.__name__))
         except Exception as e:
-            print("FAIL  {}: {}".format(t.__name__, e)); fails += 1
+            print("FAIL  {}: {}".format(t.__name__, e))
+            fails += 1
     sys.exit(0 if fails == 0 else 1)
 
 
@@ -8744,13 +9051,13 @@ def test_version_matches_changelog():
 
 
 def test_phase_docs_present_and_current():
-    assert os.path.isfile(os.path.join(ROOT, "P12_README.md"))
-    assert os.path.isfile(os.path.join(ROOT, "P13_README.md"))
+    for doc in ("P12_README.md", "P13_README.md", "P14_README.md"):
+        assert os.path.isfile(os.path.join(ROOT, doc))
     readme = _read("README.md")
-    assert "P1.3" in readme
-    assert "P1.3 and later: AR(1)" not in readme, "AR(1) is implemented, not deferred"
-    assert "ais0/temporal" in readme
-
+    assert "P1.3" in readme and "P1.4" in readme
+    assert "ais0/temporal" in readme and "ais0/hierarchical" in readme
+    assert "P1.3 and later: AR(1)" not in readme
+    assert "P1.4 and later: speaker baselines" not in readme
 
 def test_p12_readme_does_not_defer_implemented_ar1():
     text = _read("P12_README.md")
@@ -8776,9 +9083,17 @@ def test_dev_dependency_lists_agree():
 def test_ci_covers_every_phase():
     ci = _read(os.path.join(".github", "workflows", "ci.yml"))
     for token in ("tests/test_generator.py", "tests/run_p12_tests.py",
-                  "tests/run_p13_tests.py", "examples/demo_p13.py",
-                  "ais0.temporal", "artifacts/p13_summary.json"):
+                  "tests/run_p13_tests.py", "tests/run_p14_tests.py",
+                  "examples/demo_p12.py", "examples/demo_p13.py", "examples/demo_p14.py",
+                  "ais0.temporal", "ais0.hierarchical",
+                  "p12_summary.json", "p13_summary.json", "p14_summary.json", "--strict"):
         assert token in ci, "CI does not reference {}".format(token)
+    for fn in sorted(os.listdir(os.path.join(ROOT, "tests"))):
+        if fn.startswith("run_p") and fn.endswith("_tests.py"):
+            assert "tests/" + fn in ci
+    for fn in sorted(os.listdir(os.path.join(ROOT, "examples"))):
+        if fn.startswith("demo_p") and fn.endswith(".py"):
+            assert "examples/" + fn in ci
 
 
 def test_every_source_file_compiles():
@@ -8810,13 +9125,38 @@ def test_no_multiple_imports_on_one_line():
 def test_subpackages_importable():
     import ais0.observation
     import ais0.temporal
+    import ais0.hierarchical
     assert hasattr(ais0.temporal, "ScalarAR1")
     assert hasattr(ais0.observation, "GaussianObservation")
-
+    assert hasattr(ais0.hierarchical, "SpeakerBaselineEstimator")
 
 def test_pyproject_ships_all_subpackages():
     text = _read("pyproject.toml")
     assert 'include = ["ais0*"]' in text or "ais0.temporal" in text
+
+
+def test_committed_manifest_is_current():
+    import subprocess
+    import sys
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        manifest = os.path.join(td, "M.sha256")
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make_snapshot.py"),
+                            "--root", ROOT, "--manifest", manifest],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        def parse(path):
+            out = {}
+            with open(path, encoding="utf-8") as fh:
+                for ln in fh:
+                    ln = ln.rstrip("\n")
+                    if ln:
+                        h, rel = ln.split("  ", 1)
+                        out[rel] = h
+            return out
+        committed = parse(os.path.join(ROOT, "MANIFEST.sha256"))
+        fresh = parse(manifest)
+        assert committed == fresh, "committed MANIFEST.sha256 is stale; regenerate it"
 
 
 =======================================================================
@@ -8931,7 +9271,7 @@ def test_evidence_json_is_hashed(tmp_path):
     manifest = str(tmp_path / "MANIFEST.sha256")
     assert _run("make_snapshot.py", "--root", ROOT, "--manifest", manifest).returncode == 0
     names = _names(manifest)
-    for rel in ("artifacts/p12_summary.json", "artifacts/p13_summary.json"):
+    for rel in ("artifacts/p12_summary.json", "artifacts/p13_summary.json", "artifacts/p14_summary.json"):
         if os.path.isfile(os.path.join(ROOT, rel)):
             assert rel in names, "{} must be under integrity coverage".format(rel)
 
@@ -8945,6 +9285,18 @@ def test_text_snapshot_preserves_indentation(tmp_path):
         content = fh.read()
     assert "SHA256: " in content
     assert "    def generate(" in content
+
+
+def test_strict_detects_unlisted_files(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+    manifest = str(tmp_path / "M.sha256")
+    assert _run("make_snapshot.py", "--root", str(root), "--manifest", manifest).returncode == 0
+    (root / "b.py").write_text("y = 2\n", encoding="utf-8")
+    assert _run("verify_snapshot.py", "--root", str(root), "--manifest", manifest).returncode == 0
+    r = _run("verify_snapshot.py", "--root", str(root), "--manifest", manifest, "--strict")
+    assert r.returncode == 1 and "UNLISTED" in r.stdout
 
 
 =======================================================================
@@ -9990,11 +10342,18 @@ if __name__ == "__main__":
 =======================================================================
 FILE: tools/verify_snapshot.py
 =======================================================================
-"""F00: re-check a manifest produced by make_snapshot.py. Exit 1 on any drift."""
+"""F00: re-check a manifest produced by make_snapshot.py. Exit 1 on any drift.
+
+--strict additionally reports UNLISTED eligible files (additive drift), using
+the exact exclusion rules of make_snapshot.iter_files.
+"""
 import argparse
 import hashlib
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_snapshot import iter_files  # noqa: E402
 
 
 def sha256(path):
@@ -10009,19 +10368,22 @@ def main():
     ap = argparse.ArgumentParser(description="AIS-0 snapshot verifier")
     ap.add_argument("--root", default=".")
     ap.add_argument("--manifest", default="MANIFEST.sha256")
+    ap.add_argument("--strict", action="store_true",
+                    help="also fail on eligible files absent from the manifest")
     args = ap.parse_args()
-
     root = os.path.abspath(args.root)
     if not os.path.isfile(args.manifest):
         print("manifest not found: {}".format(args.manifest))
         return 1
-    bad, missing, checked = [], [], 0
+    bad, missing, listed = [], [], set()
+    checked = 0
     with open(args.manifest, "r", encoding="utf-8") as fh:
         for line in fh:
             line = line.rstrip("\n")
             if not line:
                 continue
             digest, rel = line.split("  ", 1)
+            listed.add(rel)
             path = os.path.join(root, rel)
             if not os.path.isfile(path):
                 missing.append(rel)
@@ -10029,14 +10391,20 @@ def main():
             checked += 1
             if sha256(path) != digest:
                 bad.append(rel)
+    unlisted = []
+    if args.strict:
+        unlisted = sorted(set(iter_files(root)) - listed)
     for rel in missing:
         print("MISSING  {}".format(rel))
     for rel in bad:
         print("CHANGED  {}".format(rel))
-    if missing or bad:
-        print("{} missing, {} changed, {} checked".format(len(missing), len(bad), checked))
+    for rel in unlisted:
+        print("UNLISTED {}".format(rel))
+    if missing or bad or unlisted:
+        print("{} missing, {} changed, {} unlisted, {} checked".format(
+            len(missing), len(bad), len(unlisted), checked))
         return 1
-    print("OK: {} files verified".format(checked))
+    print("OK: {} files verified{}".format(checked, " (strict)" if args.strict else ""))
     return 0
 
 

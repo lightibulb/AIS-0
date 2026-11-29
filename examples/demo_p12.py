@@ -215,7 +215,7 @@ def _plot(ds, outdir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--outdir", default="artifacts")
+    ap.add_argument("--outdir", default="dist/evidence", help="bare runs must not modify committed artifacts/")
     run_experiments(ap.parse_args().outdir)
 
 

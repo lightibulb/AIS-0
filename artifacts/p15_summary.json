@@ -1,0 +1,182 @@
+{
+  "_provenance": {
+    "generated_utc": "2026-11-29T15:16:32.063707+00:00",
+    "is_synthetic": true,
+    "model_fingerprints": {
+      "ema_T30": "92e4492aa21b4e6cb53f548d8e4f6cae7ddd3f6ebffa32d98e0cfd78f864398d",
+      "kalman_rw": "fe777c0cddbd38a6cfad8c945d25ad09aabe8149a6d09445929d01c705b6d88a",
+      "residual_gate": "b049fbaf417ff93e9a8399aa771bf82ce2529c776fed05be15b6cfbf2616dd06"
+    },
+    "phase": "P1.5",
+    "seed": 20261129,
+    "versions": {
+      "ais0": "1.5.1",
+      "numpy": "2.5.5",
+      "python": "3.14.10"
+    }
+  },
+  "experiments": {
+    "exp10_missing_and_unreliable": {
+      "cov_at_gap_end": 1.0452493781056051,
+      "cov_before_gap": 0.04524937810560446,
+      "max_mean_jump_during_gap": 0.0,
+      "rmse_high_variance": 0.24525961219823392,
+      "rmse_low_variance": 0.16182901757225313,
+      "uncertainty_gated_hv_mse": 0.005041205798446468,
+      "ungated_hv_mse": 0.04840183398463976
+    },
+    "exp11_channel_confounding": {
+      "note": "a single shift cannot reveal its cause; residual gating treats both identically",
+      "observations_identical_channel_vs_behaviour": true,
+      "oracle_channel_err": 0.06404443735299781,
+      "residual_gate_trajectory_identical": true,
+      "residual_gated_channel_absorption": 2.0072778951068884,
+      "residual_gated_early_response": 1.3265388304139236,
+      "residual_gated_genuine_shift_final_err": 0.007277895106888366,
+      "residual_gated_shift_delay": 38.0,
+      "ungated_channel_absorption": 2.013875179144164,
+      "ungated_early_response": 1.6673397395694607,
+      "ungated_shift_delay": 28.0
+    },
+    "exp12_delayed_commit": {
+      "anchor_jump_capped": true,
+      "long_event_false_promotion": true,
+      "long_event_false_promotion_rate": 1.0,
+      "note": "events longer than probation CAN false-promote; no universal guarantee",
+      "persistent_promoted": true,
+      "persistent_promotion_t": 360.0,
+      "short_event_promotions": 0,
+      "short_event_rejected": true
+    },
+    "exp13_timescale_sensitivity": {
+      "20.0": {
+        "event_contamination": 2.6967934007774326,
+        "shift_delay": 17.0
+      },
+      "320.0": {
+        "event_contamination": 0.0,
+        "shift_delay": 304.0
+      },
+      "5.0": {
+        "event_contamination": 3.183836204475177,
+        "shift_delay": 4.0
+      },
+      "80.0": {
+        "event_contamination": 1.142156321245195,
+        "shift_delay": 87.0
+      }
+    },
+    "exp14_long_running_stability": {
+      "T": 20000,
+      "all_finite": true,
+      "cov_asymmetry": 0.0,
+      "ema_vs_reference_max_err": 0.0,
+      "final_mean_err_ema": 0.09510301920205544,
+      "final_mean_err_kalman": 0.08596985435279147,
+      "final_mean_err_ou": 0.20440693825931255,
+      "kalman_P_final": 0.004950249993750329,
+      "kalman_P_max": 0.12500000000000003,
+      "ou_P_final": 0.043243349716517235,
+      "ou_riccati_fixed_point": 0.043243349716517235
+    },
+    "exp1_stable_baseline": {
+      "ema_rmse": 0.0620039484646455,
+      "kalman_final_cov": 0.00495024999375044,
+      "kalman_rmse": 0.07662241260005229
+    },
+    "exp2_gradual_drift": {
+      "ema_fast_rmse": 0.18273700252958838,
+      "ema_slow_rmse": 1.4178064509977544,
+      "kalman_rw_rmse": 0.24126865486472227,
+      "note": "OU reversion to a fixed mu gives a LEVEL-DEPENDENT ramp offset L ~ (1-phi)(b-mu)/K: a short T_b under-tracks sustained drift, while a long T_b OU can beat a noisy random walk. Neither dominates.",
+      "ou_long_rmse": 0.20634118346630104,
+      "ou_short_rmse": 0.399579907262319
+    },
+    "exp3_sudden_persistent_shift": {
+      "delay_fast": 29.0,
+      "delay_slow": 150.0,
+      "final_err_fast": 0.030279484796615463,
+      "final_err_slow": 0.03799339855517658
+    },
+    "exp4_temporary_event_contamination": {
+      "residual_gated": {
+        "max_displacement": 0.0,
+        "pre_error": 0.051640101317284415,
+        "residual_after": 0.0303243397690158
+      },
+      "ungated": {
+        "max_displacement": 2.15731149204515,
+        "pre_error": 0.05122894479914701,
+        "residual_after": 1.5920504797248796
+      },
+      "ungated_recovery_time": 83.0
+    },
+    "exp5_repeated_events": {
+      "gated_gap_mae": 0.07098068034342232,
+      "ungated_gap_mae": 0.2709770148284669
+    },
+    "exp6_anchor_vs_fast": {
+      "divergence": {
+        "max_l2": 2.2294308850871705,
+        "mean_l2": 0.14585609159526772
+      },
+      "event_anchor_displacement": 0.364853792030163,
+      "event_fast_displacement": 2.5679465413726077,
+      "shift_anchor_delay": 102.0,
+      "shift_fast_delay": 22.0
+    },
+    "exp7_robust_adaptation": {
+      "note": "robustness delays but does not suppress genuine persistent change",
+      "plain_contamination": 3.0602196459811792,
+      "robust_contamination": 0.10687051746714196,
+      "robust_persistent_final_err": 0.05575054251405742
+    },
+    "exp8_oracle_vs_estimated_gating": {
+      "estimated_gating": {
+        "max_displacement": 0.1411519794003771,
+        "pre_error": 0.03129998735175295,
+        "residual_after": 0.10955826709403682
+      },
+      "note": "oracle reads synthetic truth; upper bound only, never an estimator",
+      "oracle_upper_bound": {
+        "max_displacement": 0.009862303122799752,
+        "pre_error": 0.0312972387615689,
+        "residual_after": 0.018225066821894963
+      },
+      "ungated": {
+        "max_displacement": 2.2085033823252807,
+        "pre_error": 0.0312972387615689,
+        "residual_after": 1.5934542625852903
+      }
+    },
+    "exp9_correlated_observations": {
+      "aware_mse_phi08": 0.200325538768178,
+      "block_n": 21,
+      "block_n_eff_equiv": 3.2222222222222223,
+      "block_var": 0.3103448275862069,
+      "naive_mse_phi08": 0.22348864134583127,
+      "negative_phi_aware_mse": 0.007086178231624921,
+      "negative_phi_naive_mse": 0.009019489567332034,
+      "note": "aware commits exact GLS block means; wrong phi is reported, not hidden",
+      "wrong_phi_mse_report": 0.2359444045266853
+    },
+    "is_synthetic": true,
+    "runtime_seconds": {
+      "exp10_missing_and_unreliable": 4.721317497998825,
+      "exp11_channel_confounding": 1.38123400999757,
+      "exp12_delayed_commit": 6.7464154140034225,
+      "exp13_timescale_sensitivity": 0.8412907290039584,
+      "exp14_long_running_stability": 51.38712404300168,
+      "exp1_stable_baseline": 1.221854165996774,
+      "exp2_gradual_drift": 3.292410780006321,
+      "exp3_sudden_persistent_shift": 0.4773611980053829,
+      "exp4_temporary_event_contamination": 0.6007386460114503,
+      "exp5_repeated_events": 0.6642423960001906,
+      "exp6_anchor_vs_fast": 2.94757666499936,
+      "exp7_robust_adaptation": 1.1699226040072972,
+      "exp8_oracle_vs_estimated_gating": 0.8122044780029682,
+      "exp9_correlated_observations": 23.525297022992163
+    },
+    "seed": 20261129
+  }
+}

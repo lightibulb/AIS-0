@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "generated_utc": "2026-11-29T08:59:48.011882+00:00",
+    "generated_utc": "2026-11-29T15:14:31.947261+00:00",
     "model_fingerprints": {
       "exp1": "301995e98b8e6ea2a5189a7584d4c967685073485dbcbdbbc3daafda3db244b8",
       "exp10_true": "651f62a5a6290fe3eb840f8f4254428844d44f1191e2997a64ee9c83ec9f3661",
@@ -11,8 +11,8 @@
     },
     "seed": 20261128,
     "versions": {
-      "ais0": "1.4.0",
-      "numpy": "2.5.4",
+      "ais0": "1.5.1",
+      "numpy": "2.5.5",
       "python": "3.14.10"
     }
   },

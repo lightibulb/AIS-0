@@ -256,7 +256,7 @@ def _plot(outdir, seed):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--outdir", default="artifacts")
+    ap.add_argument("--outdir", default="dist/evidence", help="bare runs must not modify committed artifacts/")
     ap.add_argument("--no-plot", action="store_true")
     args = ap.parse_args()
     run_experiments(args.outdir, plot=not args.no_plot)

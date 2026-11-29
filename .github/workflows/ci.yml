@@ -6,6 +6,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # stable releases only; prereleases are watched by the non-gating canary job
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v5
@@ -30,12 +31,14 @@ jobs:
           python tests/run_p12_tests.py
           python tests/run_p13_tests.py
           python tests/run_p14_tests.py
+          python tests/run_p15_tests.py
       - name: Optimised-mode guards (must fail)
         run: |
           if python -O tests/test_generator.py; then echo "-O guard missing"; exit 1; fi
           if python -O tests/run_p12_tests.py; then echo "-O guard missing"; exit 1; fi
           if python -O tests/run_p13_tests.py; then echo "-O guard missing"; exit 1; fi
           if python -O tests/run_p14_tests.py; then echo "-O guard missing"; exit 1; fi
+          if python -O tests/run_p15_tests.py; then echo "-O guard missing"; exit 1; fi
           if python -O -m pytest tests -q; then echo "-O guard missing"; exit 1; fi
       - name: Demos (regenerate evidence into dist/, never touch committed artifacts)
         run: |
@@ -43,6 +46,7 @@ jobs:
           python examples/demo_p12.py --outdir dist/evidence
           python examples/demo_p13.py --outdir dist/evidence
           python examples/demo_p14.py --outdir dist/evidence
+          python examples/demo_p15.py --outdir dist/evidence
       - name: Committed tree still intact after demos (strict)
         run: python tools/verify_snapshot.py --manifest MANIFEST.sha256 --strict
       - name: Archival snapshot text
@@ -52,7 +56,7 @@ jobs:
           python -m pip install build
           python -m build --wheel
           python -m pip install --force-reinstall --no-deps dist/*.whl
-          cd /tmp && python -c "import ais0.observation; import ais0.temporal; import ais0.hierarchical; print('wheel OK')"
+          cd /tmp && python -c "import ais0.observation; import ais0.temporal; import ais0.hierarchical; import ais0.adaptation; print('wheel OK')"
       - uses: actions/upload-artifact@v4
         with:
           name: ais0-${{ matrix.python-version }}
@@ -61,7 +65,20 @@ jobs:
             dist/evidence/p12_summary.json
             dist/evidence/p13_summary.json
             dist/evidence/p14_summary.json
+            dist/evidence/p15_summary.json
             dist/snapshot.txt
+  future-python:
+    runs-on: ubuntu-latest
+    continue-on-error: true  # canary: early warning, never gates the pipeline
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15-dev"
+      - run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[dev]"
+      - run: python -m pytest tests -q
   numpy-compat:
     runs-on: ubuntu-latest
     strategy:
