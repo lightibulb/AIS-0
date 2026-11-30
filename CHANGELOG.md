@@ -1,4 +1,22 @@
 # Changelog
+## 1.6.1 — audit remediation pass 1: evidence integrity & truthful metadata
+### Fixed
+- E2/E4: new hygiene gate `test_committed_evidence_is_wellformed_and_version_aligned`
+  rejects whitespace-padded keys/strings, non-finite floats, missing provenance,
+  and any artifact whose `versions.ais0` differs from the package version.
+  All five committed summaries regenerated under one version/environment.
+- D1: corrected the 1.6.0 claim "No changes to audited P1.1-P1.5 library files".
+  In fact `ais0/adaptation/anchor.py` (candidate n_eff now uses informative
+  timestamps via `correlation_matrix`, ignoring a missing trigger dimension) and
+  `ais0/adaptation/gates.py` (`_standardized_residuals`; PersistenceGate sign from
+  the standardised argmax dimension) were modified. Both are behaviour-preserving
+  for the committed P1.5 experiments (phi=0 => identity correlation; no
+  PersistenceGate used there), which the regenerated evidence confirms.
+- D2: hygiene gate now pins P1.6 (P16_README, README P1.6/ais0.missingness/
+  demo_p16, stale-deferral guard, CI tokens p16_summary.json + ais0.missingness,
+  and the ais0.missingness import).
+- D3: pyproject description, package docstring, README see-also and examples
+  list now include P1.6.
 
 ## 1.6.0 — P1.6 missingness, unreliable observations & uncertainty propagation
 ### Added
@@ -11,7 +29,9 @@
   20 controlled experiments (E1-E20), demo, runner, tests, 12-panel plot.
 - `P16_README.md`; CI covers P1.6 runner/demo/-O guard/wheel import/artifact.
 ### Notes
-- No changes to audited P1.1-P1.5 library files. P1.4/P1.5 estimators are
+- P1.4 estimators are consumed unchanged. TWO P1.5 files WERE changed in
+  1.6.0 (see 1.6.1 correction below); the original blanket claim was wrong.
+  P1.4/P1.5 estimators are
   consumed unchanged (they already marginalise missing dimensions); hygiene,
   snapshot and demo-default gates are extended, never weakened.
 - MNAR is simulated, never claimed identifiable; oracle-assisted corrections

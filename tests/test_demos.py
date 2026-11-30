@@ -1,4 +1,5 @@
-"""Smoke-test all four demos end to end.
+"""Smoke-test the P1.1-P1.4 demos end to end (P1.5/P1.6 demo smoke tests
+live in test_adaptation_experiments.py / test_missingness_experiments.py).
 
 The demos generate the audit evidence, so a typo in them must fail pytest --
 not a late pipeline step. They run as subprocesses into a temp outdir, so the

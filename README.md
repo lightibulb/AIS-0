@@ -11,7 +11,7 @@ Six layered phases. P1.6 adds missingness, unreliable observations and uncertain
 | P1.5 | `ais0/adaptation/` | baseline adaptation, timescales, gating, anchor/candidate |
 | P1.6 | `ais0/missingness/` | missingness mechanisms, partial likelihoods, quality, information |
 
-See `P12_README.md`, `P13_README.md`, `P14_README.md`, and `P15_README.md` for the phase-specific contracts.
+See `P12_README.md`, `P13_README.md`, `P14_README.md`, `P15_README.md`, and `P16_README.md` for the phase-specific contracts.
 
 ## Layout
 - `ais0/config.py` — validated configuration dataclasses
@@ -26,7 +26,7 @@ See `P12_README.md`, `P13_README.md`, `P14_README.md`, and `P15_README.md` for t
 - `ais0/missingness/` — P1.6 missingness, unreliable observations, uncertainty propagation
 - `tools/` — snapshot writer/verifier with SHA-256 manifest
 - `tests/` — pytest suite + per-phase self-contained runners
-- `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`, `demo_p14.py`, `demo_p15.py`
+- `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`, `demo_p14.py`, `demo_p15.py`, `demo_p16.py`
 
 ## P1.1 model
 For each time index t = 0..T-1:

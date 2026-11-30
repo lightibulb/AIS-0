@@ -1,11 +1,11 @@
 {
   "_provenance": {
-    "generated_utc": "2026-11-29T15:14:51.203500+00:00",
+    "generated_utc": "2026-11-30T11:14:27.070490+00:00",
     "is_synthetic": true,
     "phase": "P1.4",
     "seed": 20261128,
     "versions": {
-      "ais0": "1.5.1",
+      "ais0": "1.6.1",
       "numpy": "2.5.5",
       "python": "3.14.10"
     }
