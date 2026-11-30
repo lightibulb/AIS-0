@@ -48,7 +48,8 @@ jobs:
             tests/run_p12_tests.py \
             tests/run_p13_tests.py \
             tests/run_p14_tests.py \
-            tests/run_p15_tests.py; do
+            tests/run_p15_tests.py \
+            tests/run_p16_tests.py; do
             python "$script"
           done
 
@@ -60,6 +61,7 @@ jobs:
             "tests/run_p13_tests.py" \
             "tests/run_p14_tests.py" \
             "tests/run_p15_tests.py" \
+            "tests/run_p16_tests.py" \
             "-m pytest tests -q"; do
             if python -O $target; then
               echo "::error::Optimised-mode (-O) guard missing for: $target"
@@ -74,7 +76,8 @@ jobs:
             examples/demo_p12.py \
             examples/demo_p13.py \
             examples/demo_p14.py \
-            examples/demo_p15.py; do
+            examples/demo_p15.py \
+            examples/demo_p16.py; do
             python "$demo" --outdir dist/evidence
           done
 
@@ -90,7 +93,7 @@ jobs:
           python -m build --wheel
           python -m pip install --force-reinstall --no-deps dist/*.whl
           cd /tmp
-          python -c "import ais0.observation, ais0.temporal, ais0.hierarchical, ais0.adaptation; print('wheel OK')"
+          python -c "import ais0.observation, ais0.temporal, ais0.hierarchical, ais0.adaptation, ais0.missingness; print('wheel OK')"
 
       - name: Upload CI artifacts
         uses: actions/upload-artifact@v4
@@ -103,6 +106,7 @@ jobs:
             dist/evidence/p13_summary.json
             dist/evidence/p14_summary.json
             dist/evidence/p15_summary.json
+            dist/evidence/p16_summary.json
             dist/snapshot.txt
 
   future-python:

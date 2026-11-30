@@ -1,6 +1,6 @@
 # AIS-0 — Ground-Truth-First Synthetic Data, Observation Models, Temporal Noise, Baselines & Adaptation
 
-Five layered phases. P1.5 adds baseline adaptation and multiple timescales; no event detectors yet.
+Six layered phases. P1.6 adds missingness, unreliable observations and uncertainty propagation; no event detectors yet.
 
 | phase | package | scope |
 |---|---|---|
@@ -9,6 +9,7 @@ Five layered phases. P1.5 adds baseline adaptation and multiple timescales; no e
 | P1.3 | `ais0/temporal/` | AR(1) temporally correlated noise |
 | P1.4 | `ais0/hierarchical/` | speaker baselines, variance components, shrinkage, GLS |
 | P1.5 | `ais0/adaptation/` | baseline adaptation, timescales, gating, anchor/candidate |
+| P1.6 | `ais0/missingness/` | missingness mechanisms, partial likelihoods, quality, information |
 
 See `P12_README.md`, `P13_README.md`, `P14_README.md`, and `P15_README.md` for the phase-specific contracts.
 
@@ -22,6 +23,7 @@ See `P12_README.md`, `P13_README.md`, `P14_README.md`, and `P15_README.md` for t
 - `ais0/temporal/` — P1.3 AR(1) noise and innovation diagnostics
 - `ais0/hierarchical/` — P1.4 hierarchical speaker-baseline models and estimators
 - `ais0/adaptation/` — P1.5 baseline adaptation, multiple timescales, anchor/candidate
+- `ais0/missingness/` — P1.6 missingness, unreliable observations, uncertainty propagation
 - `tools/` — snapshot writer/verifier with SHA-256 manifest
 - `tests/` — pytest suite + per-phase self-contained runners
 - `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`, `demo_p14.py`, `demo_p15.py`
@@ -69,12 +71,14 @@ Every record carries `t_on`, `t_off`, `dimensions`, `realized`,
     python3 examples/demo_p13.py --outdir artifacts
 python3 examples/demo_p14.py --outdir artifacts
 python3 examples/demo_p15.py --outdir artifacts
+python3 examples/demo_p16.py --outdir artifacts
 
     python3 tests/test_generator.py    # P1.1 self-contained runner
     python3 tests/run_p12_tests.py     # P1.2 self-contained runner
     python3 tests/run_p13_tests.py     # P1.3 self-contained runner
 python3 tests/run_p14_tests.py     # P1.4 self-contained runner
 python3 tests/run_p15_tests.py     # P1.5 self-contained runner
+python3 tests/run_p16_tests.py     # P1.6 self-contained runner
     pytest tests/                      # full suite
     pip install -e ".[dev]"            # optional install
 
@@ -84,7 +88,7 @@ stripped assertions would make it pass vacuously.
 ## Reproducibility
 Generation deep-copies the config, so later caller edits cannot alter an
 existing dataset's provenance. `dataset.metadata` records the seed, scalars,
-`config_hash` (SHA-256), bit-generator name and library versions. The P1.2-P1.5
+`config_hash` (SHA-256), bit-generator name and library versions. The P1.2-P1.6
 demo summaries record seed, versions and model fingerprints.
 
 NumPy does not guarantee `Generator` stream stability across releases: an
@@ -116,13 +120,14 @@ oracle scoring, never for estimator input.
   change locations). See `tests/test_identifiability.py`.
 
 ## Deferred
-P1.6 and later: missingness modelling and reliability weighting, change-point
-detection, event persistence, channel identifiability, calibration and
-adversarial testing, DSP, and any real-audio pipeline. P1.5 implements baseline
-adaptation (EMA, robust, Kalman RW/OU), anchor/tracker separation, controlled
-gating and delayed commit; see P15_README.md.
-A Kalman filter for AR(1) with missing data remains deferred; P1.4's hierarchical
-estimator handles missing rows by exact dense-covariance marginalisation (GLS).
+P1.7 and later: change-point detection, event persistence, sequential event
+detection, channel identifiability, calibration and adversarial testing, DSP,
+and any real-audio pipeline. P1.6 implements missingness mechanisms, partial-
+observation likelihoods, quality-dependent covariance and information
+accounting; see P16_README.md.
+Full multivariate Kalman filtering for AR(1) with missing data remains deferred;
+P1.4 marginalises missing rows by exact dense-covariance GLS and P1.6 adds the
+exact scalar AR(1) missing-observation likelihood factorisation.
 
 ## 🗺️ Architecture
 

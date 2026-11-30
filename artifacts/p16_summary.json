@@ -1,0 +1,231 @@
+{
+  "_provenance": {
+    "generated_utc": "2026-11-30T10:07:38.766971+00:00",
+    "is_synthetic": true,
+    "model_fingerprints": {
+      "marginal_gaussian_d2": "5cb4ab3d49994e821951d7043276f80982315acdad2815057146a53ee571a60a",
+      "mechanism_parameters": "d6c9d16501b55a921bda11d92b86f4f8fa008c5c2b523b34c6f97cdfc479e320"
+    },
+    "phase": "P1.6",
+    "seed": 20261130,
+    "versions": {
+      "ais0": "1.6.0",
+      "numpy": "2.5.5",
+      "python": "3.14.10"
+    }
+  },
+  "experiments": {
+    "exp10_correlated_features_partial": {
+      "T": 6000,
+      "info_full_trace": 5.555555555555557,
+      "info_partial_trace": 1.0,
+      "ll_full_minus_diag_mean": 1529.8484041043182
+    },
+    "exp11_ar1_missing": {
+      "T": 400,
+      "factorised_vs_dense_max_abs": 5.684341886080801e-13,
+      "ll_factorised_minus_iid_mean": 101.28286915805887,
+      "phi": 0.7
+    },
+    "exp12_missing_plus_low_quality": {
+      "P_final_combined": 0.10730515307172511,
+      "P_final_perfect": 0.04524937810560446,
+      "info_ratio": 0.18999803697475307,
+      "n_reps": 8
+    },
+    "exp13_zero_imputation": {
+      "correct_mean_err": 0.07159690811512119,
+      "n_reps": 8,
+      "note": "zero-filling fabricates measurements during gaps",
+      "zero_impute_mean_err": 0.9981850114883235
+    },
+    "exp14_mean_imputation": {
+      "expected_ratio": 0.7,
+      "n_reps": 8,
+      "note": "mean imputation deflates variance; imputed values carry no uncertainty",
+      "variance_ratio_mean": 0.7121210433147827
+    },
+    "exp15_ignoring_quality_coverage": {
+      "coverage_correct": 0.925,
+      "coverage_wrong": 0.77,
+      "n_reps": 400,
+      "nominal": 0.9
+    },
+    "exp16_hierarchical_missingness": {
+      "inflation": 1.121209013237119,
+      "mu_err_full": 0.02539518383639594,
+      "mu_err_missing": 0.22507203252546493,
+      "post_var_full_mean": 0.15294117647058825,
+      "post_var_missing_mean": 0.17147902555391234,
+      "reml_notes": [
+        "partial_rows_dropped_from_variance_fit=442",
+        "exact EM; reml uses flat prior on mu"
+      ]
+    },
+    "exp17_adaptation_missingness": {
+      "correct_mean_err": 0.043143578485297596,
+      "cov_after_gap": 1.0452493781056051,
+      "cov_before_gap": 0.04524937810560446,
+      "n_updates_during_gap": 0,
+      "zerofill_mean_err": 0.9615255607711982
+    },
+    "exp18_correlated_as_independent": {
+      "coverage_eff": 0.89,
+      "coverage_iid": 0.435,
+      "n_eff": 11.627906976634014,
+      "n_reps": 400,
+      "nominal": 0.9
+    },
+    "exp19_recovery_after_gap": {
+      "P_gap_end": 8.045249378105604,
+      "P_pre": 0.04524937810560446,
+      "gap_length": 800,
+      "recovery_k": 8
+    },
+    "exp1_complete_reference": {
+      "T": 1000,
+      "mean_ll": -2802.757109408692,
+      "mean_rmse": 0.05838069748126745,
+      "n_reps": 8,
+      "std_rmse": 0.018274143563986895
+    },
+    "exp20_mnar_identifiability": {
+      "mle_err_abs_max": 0.03761438666203176,
+      "mle_err_mean": -0.0009888397431185303,
+      "naive_bias_mean": -0.28343225664084803,
+      "note": "recovery requires the clipping threshold and truncation model as ASSUMPTIONS; MNAR is not identifiable from observed data alone"
+    },
+    "exp2_mcar_increasing_missingness": {
+      "bias_marginal": {
+        "0.0": 0.0033582894993935686,
+        "0.15": 0.007550421319014386,
+        "0.3": 0.007596144146204117,
+        "0.45": 0.013931226160342841,
+        "0.6": 0.01725964651633541
+      },
+      "bias_zero_impute": {
+        "0.0": 0.0033582894993935686,
+        "0.15": -0.14527721077264735,
+        "0.3": -0.29155336490612893,
+        "0.45": -0.4382006967097466,
+        "0.6": -0.5934581443460919
+      },
+      "n_obs_mean": {
+        "0.0": 2000.0,
+        "0.15": 1696.625,
+        "0.3": 1405.875,
+        "0.45": 1107.875,
+        "0.6": 799.0
+      },
+      "n_reps": 8,
+      "note": "marginal inference stays unbiased under MCAR; zero-imputation bias = -rate*mu",
+      "rates": [
+        0.0,
+        0.15,
+        0.3,
+        0.45,
+        0.6
+      ]
+    },
+    "exp3_mar_quality": {
+      "bias_naive_mean": 0.30497251712297774,
+      "bias_oracle_corrected_mean": 0.001644480553091604,
+      "n_reps": 8,
+      "note": "missingness depends only on observed q (MAR); correction uses generative coefficients and is oracle-assisted",
+      "strata_missing_rates_mean": [
+        0.770375,
+        0.49012500000000003,
+        0.23762500000000003
+      ]
+    },
+    "exp4_mnar_clipping": {
+      "bias_naive_mean": -0.27446020690883943,
+      "missing_rate_mean": 0.163825,
+      "n_reps": 8,
+      "note": "missingness depends on the value itself (MNAR); the mechanism is not identifiable from observed data alone"
+    },
+    "exp5_featurewise_missingness": {
+      "emp_missing_rate_mean": [
+        0.09845833333333336,
+        0.29874999999999996,
+        0.4960416666666666,
+        0.7028333333333333
+      ],
+      "info_ratio_mean": [
+        0.9015416666666667,
+        0.70125,
+        0.5039583333333334,
+        0.2971666666666667
+      ],
+      "info_trace_equals_n_obs": true,
+      "rates": [
+        0.1,
+        0.3,
+        0.5,
+        0.7
+      ]
+    },
+    "exp6_fully_missing_steps": {
+      "cov_after": 0.13500000000000004,
+      "cov_before": 0.12500000000000003,
+      "cov_grew": true,
+      "mean_unchanged": 1.0,
+      "n_empty_rows": 1,
+      "n_updates_during_missing": 0
+    },
+    "exp7_consecutive_gaps": {
+      "P_end": [
+        0.17500000000000004,
+        0.32500000000000007,
+        0.725
+      ],
+      "P_start": 0.12500000000000003,
+      "gap_lengths": [
+        5,
+        20,
+        60
+      ]
+    },
+    "exp8_irregular_intervals": {
+      "max_abs_err": 5.551115123125783e-17,
+      "times": [
+        0.0,
+        1.0,
+        3.0,
+        7.0,
+        15.0
+      ]
+    },
+    "exp9_heteroscedastic": {
+      "gls_mse": 0.002990025180703943,
+      "n_obs": 200,
+      "n_reps": 16,
+      "unweighted_mse": 0.013490201733921396
+    },
+    "is_synthetic": true,
+    "n_reps_default": 8,
+    "runtime_seconds": {
+      "exp10_correlated_features_partial": 66.20295648500178,
+      "exp11_ar1_missing": 2.619675885001925,
+      "exp12_missing_plus_low_quality": 32.39841717499803,
+      "exp13_zero_imputation": 6.805576559003384,
+      "exp14_mean_imputation": 0.012342395002633566,
+      "exp15_ignoring_quality_coverage": 0.12316578099853359,
+      "exp16_hierarchical_missingness": 7.963646924003115,
+      "exp17_adaptation_missingness": 1.8845154680020642,
+      "exp18_correlated_as_independent": 0.2305712500019581,
+      "exp19_recovery_after_gap": 0.2261495829989144,
+      "exp1_complete_reference": 5.772726196002623,
+      "exp20_mnar_identifiability": 0.0310769790012273,
+      "exp2_mcar_increasing_missingness": 0.038025833000574494,
+      "exp3_mar_quality": 0.1096642709999287,
+      "exp4_mnar_clipping": 0.012992186999326805,
+      "exp5_featurewise_missingness": 0.05708682300246437,
+      "exp6_fully_missing_steps": 0.08003614599874709,
+      "exp7_consecutive_gaps": 0.00765005200082669,
+      "exp8_irregular_intervals": 0.006858490000013262,
+      "exp9_heteroscedastic": 0.006577865002327599
+    },
+    "seed": 20261130
+  }
+}

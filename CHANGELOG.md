@@ -1,4 +1,22 @@
 # Changelog
+
+## 1.6.0 — P1.6 missingness, unreliable observations & uncertainty propagation
+### Added
+- `ais0/missingness/`: MCAR/MAR/MNAR mask generators (mechanism is ground truth
+  only), exact partial-observation marginal Gaussian likelihood (observed-subset
+  covariance; empty subsets = zero information), exact scalar AR(1) missing-
+  observation likelihood via Markov factorisation (+ dense reference),
+  quality->covariance mapping (unreliable != missing), Fisher-information
+  accounting, uncertainty/gap metrics, adversarial imputation references,
+  20 controlled experiments (E1-E20), demo, runner, tests, 12-panel plot.
+- `P16_README.md`; CI covers P1.6 runner/demo/-O guard/wheel import/artifact.
+### Notes
+- No changes to audited P1.1-P1.5 library files. P1.4/P1.5 estimators are
+  consumed unchanged (they already marginalise missing dimensions); hygiene,
+  snapshot and demo-default gates are extended, never weakened.
+- MNAR is simulated, never claimed identifiable; oracle-assisted corrections
+  are explicitly labeled.
+
 ## 1.5.1 — audit remediation (findings 1-3)
 ### Changed
 - Hygiene gate pins P1.5 coverage: P15_README, README P1.5/ais0.adaptation/demo_p15,
