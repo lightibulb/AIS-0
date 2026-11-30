@@ -47,6 +47,15 @@ def test_persistence_gate_delays_and_resets():
     assert gate.weight([5.0], [[1.0]]) == pytest.approx(1 / 3)
 
 
+def test_persistence_gate_tracks_largest_standardized_dimension():
+    gate = PersistenceGate(k=3.0, required=2)
+    S = np.diag([100.0, 0.01])
+    assert gate.weight([10.0, -2.0], S) == pytest.approx(0.5)
+    # The standardized-anomaly dimension flips sign; the streak must restart.
+    assert gate.weight([10.0, 2.0], S) == pytest.approx(0.5)
+    assert gate.weight([10.0, 2.0], S) == pytest.approx(1.0)
+
+
 def test_product_gate():
     g = ProductGate(ResidualGate(3.0), UncertaintyGate(0.25))
     expect = ResidualGate(3.0).weight([4.0], [[1.0]], [[0.25]]) * 0.5

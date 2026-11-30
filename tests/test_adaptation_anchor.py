@@ -104,6 +104,44 @@ def test_no_mutation_of_p11_and_p14_datasets():
     assert np.array_equal(p14.speakers[0].sessions[0], sess_before, equal_nan=True)
 
 
+def test_candidate_effective_info_ignores_missing_trigger_feature():
+    manager = CandidateManager(
+        probation_time=2.0, min_effective_info=99.0,
+        max_probation_time=2.0, correlation_phi=0.8,
+    )
+    P = np.zeros((2, 2))
+    R = np.eye(2)
+    created = manager.observe(0.0, [5.0, 0.0], [0.0, 0.0], P, R)
+    assert created is not None and created.kind == "created"
+    manager.observe(1.0, [np.nan, 1.0], [0.0, 0.0], P, R,
+                    valid_mask=[False, True])
+    event = manager.observe(3.0, [np.nan, 1.0], [0.0, 0.0], P, R,
+                            valid_mask=[False, True])
+    assert event is not None and event.kind == "rejected"
+    assert event.n_obs == 3
+    assert event.n_eff == pytest.approx(1.0)
+
+
+def test_candidate_effective_info_uses_irregular_informative_times():
+    manager = CandidateManager(
+        probation_time=2.0, min_effective_info=99.0,
+        max_probation_time=2.0, correlation_phi=0.8, nominal_dt=1.0,
+    )
+    P = np.zeros((1, 1))
+    R = np.eye(1)
+    manager.observe(0.0, [5.0], [0.0], P, R)
+    manager.observe(1.0, [5.0], [0.0], P, R)
+    event = manager.observe(4.0, [5.0], [0.0], P, R)
+    C = np.array([
+        [1.0, 0.8, 0.8 ** 4],
+        [0.8, 1.0, 0.8 ** 3],
+        [0.8 ** 4, 0.8 ** 3, 1.0],
+    ])
+    expected_n_eff = 9.0 / np.sum(C)
+    assert event is not None and event.kind == "rejected"
+    assert event.n_eff == pytest.approx(expected_n_eff, rel=1e-12)
+
+
 def test_candidate_manager_validation():
     with pytest.raises(ValueError):
         CandidateManager(probation_time=0.0)

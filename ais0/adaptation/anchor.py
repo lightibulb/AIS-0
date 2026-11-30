@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from ._numerics import effective_sample_size_ar1, locked_copy
+from ._numerics import correlation_matrix, locked_copy
 from .trackers import BaselineTracker
 
 __all__ = ["CandidateEvent", "CandidateManager", "AnchorTracker"]
@@ -98,7 +98,7 @@ class CandidateManager:
                 "t0": t, "anchor0": a_mean.copy(), "jstar": jstar,
                 "sign0": 1.0 if z[jstar] >= 0 else -1.0,
                 "sum": np.where(eff, x, 0.0), "cnt": eff.astype(float),
-                "n": 1, "same": 1, "scored": 1,
+                "n": 1, "same": 1, "scored": 1, "scored_times": [t],
             }
             ev = CandidateEvent("created", t, t, self._mean_locked(), 1, 1.0, 0.0,
                                 "trigger_exceeded")
@@ -111,10 +111,15 @@ class CandidateManager:
         j = a["jstar"]
         if eff[j]:
             a["scored"] += 1
+            a["scored_times"].append(t)
             if (1.0 if (x[j] - a["anchor0"][j]) >= 0 else -1.0) == a["sign0"]:
                 a["same"] += 1
         elapsed = t - a["t0"]
-        n_eff = effective_sample_size_ar1(self.phi, a["n"]) if self.phi != 0.0 else float(a["n"])
+        # For an arithmetic mean, n_eff = n^2 / sum(C), using only informative
+        # timestamps. correlation_matrix handles irregular positive-phi OU gaps.
+        scored_times = np.asarray(a["scored_times"], dtype=float)
+        corr = correlation_matrix(scored_times, self.phi, self.nominal_dt)
+        n_eff = float(scored_times.size ** 2 / np.sum(corr))
         cand = self._mean_locked()
         frac = a["same"] / a["scored"] if a["scored"] else 0.0
         # Significance vs the FROZEN reference at detection time (see module doc).

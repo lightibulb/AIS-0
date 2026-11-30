@@ -19,7 +19,7 @@ __all__ = ["AdaptationGate", "NullGate", "ResidualGate", "HuberInfluenceGate",
            "UncertaintyGate", "PersistenceGate", "ProductGate", "OracleGate"]
 
 
-def _max_z(residual, innovation_cov) -> float:
+def _standardized_residuals(residual, innovation_cov) -> np.ndarray:
     r = np.asarray(residual, dtype=float).ravel()
     S = np.asarray(innovation_cov, dtype=float)
     if S.ndim == 0:
@@ -27,7 +27,12 @@ def _max_z(residual, innovation_cov) -> float:
     diag = np.diag(S) if S.ndim == 2 else S.ravel()
     if diag.shape[0] != r.size or np.any(diag <= 0.0):
         raise ValueError("innovation covariance diagonal must be positive and match residual")
-    return float(np.max(np.abs(r) / np.sqrt(diag))) if r.size else 0.0
+    return r / np.sqrt(diag)
+
+
+def _max_z(residual, innovation_cov) -> float:
+    z = _standardized_residuals(residual, innovation_cov)
+    return float(np.max(np.abs(z))) if z.size else 0.0
 
 
 class AdaptationGate:
@@ -113,11 +118,12 @@ class PersistenceGate(AdaptationGate):
 
     def weight(self, residual, innovation_cov, measurement_cov=None) -> float:
         r = np.asarray(residual, dtype=float).ravel()
-        z = _max_z(r, innovation_cov)
-        if z <= self.k:
+        z = _standardized_residuals(r, innovation_cov)
+        if (float(np.max(np.abs(z))) if z.size else 0.0) <= self.k:
             self.reset()
             return 1.0
-        j = int(np.argmax(np.abs(r)))
+        # Raw residual magnitudes are not comparable across feature variances.
+        j = int(np.argmax(np.abs(z)))
         sign = 1.0 if r[j] >= 0.0 else -1.0
         self._streak = self._streak + 1 if sign == self._sign else 1
         self._sign = sign
