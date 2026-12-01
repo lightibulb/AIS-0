@@ -46,3 +46,18 @@ def test_iid_loglik_empty_mask_is_zero():
 def test_mask_dtype_rejected():
     with pytest.raises(ValueError):
         iid_gaussian_loglik(np.zeros(3), np.ones(3), 0.0, 1.0)  # float mask
+
+def test_iid_loglik_rejects_nonfinite_observed():
+    """Audit H4: never silently return NaN."""
+    y = np.array([1.0, np.nan])
+    m = np.array([True, True])
+    with pytest.raises(ValueError):
+        iid_gaussian_loglik(y, m, 0.0, 1.0)
+
+
+def test_iid_loglik_validates_params_before_empty_return():
+    m = np.zeros(2, dtype=bool)
+    y = np.array([np.nan, np.nan])
+    for mu, var in ((0.0, 0.0), (0.0, float("nan")), (float("nan"), 1.0)):
+        with pytest.raises(ValueError):
+            iid_gaussian_loglik(y, m, mu, var)

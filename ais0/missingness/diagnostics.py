@@ -382,12 +382,15 @@ def run_p16_experiments(seed: int = 20261130, n_reps: int = 8) -> Dict[str, Any]
     t0 = time.perf_counter()
     T12 = 2000
     P_comb, P_perf, info_ratios = [], [], []
+    cal_sq = np.zeros(10)
+    cal_R = np.zeros(10)
+    err_c, err_p = [], []
     for r in range(n_reps):
         rng = np.random.default_rng(seed + 12000 + r)
         row_mask = mcar_mask((T12,), 0.2, rng)
         q = sample_quality(T12, rng)
         R_t = quality_to_covariance(q, [[0.25]], [[2.0]])
-        y = 1.0 + rng.standard_normal(T12)
+        y = 1.0 + np.sqrt(R_t[:, 0, 0]) * rng.standard_normal(T12)
         tr_c = KalmanBaselineTracker([1.0], [[0.25]], process_cov_rate=[[0.01]],
                                      measurement_cov=[[0.25]])
         tr_p = KalmanBaselineTracker([1.0], [[0.25]], process_cov_rate=[[0.01]],
@@ -398,13 +401,24 @@ def run_p16_experiments(seed: int = 20261130, n_reps: int = 8) -> Dict[str, Any]
             if row_mask[t]:
                 tr_c.update([y[t]], float(t), measurement_cov=R_t[t])
                 info_acc += 1.0 / float(R_t[t, 0, 0])
+                b = min(int(q[t] * 10), 9)
+                cal_sq[b] += float((y[t] - 1.0) ** 2)
+                cal_R[b] += float(R_t[t, 0, 0])
         P_comb.append(float(tr_c.posterior_covariance()[0, 0]))
         P_perf.append(float(tr_p.posterior_covariance()[0, 0]))
+        err_c.append(abs(float(tr_c.posterior_mean()[0]) - 1.0))
+        err_p.append(abs(float(tr_p.posterior_mean()[0]) - 1.0))
         info_ratios.append(info_acc / (T12 / 0.25))
     record("exp12_missing_plus_low_quality", {
         "P_final_combined": float(np.mean(P_comb)),
         "P_final_perfect": float(np.mean(P_perf)),
-        "info_ratio": float(np.mean(info_ratios)), "n_reps": n_reps}, t0)
+        "info_ratio": float(np.mean(info_ratios)), "n_reps": n_reps,
+        "mae_combined": float(np.mean(err_c)),
+        "mae_perfect": float(np.mean(err_p)),
+        "residual_calibration_ratio": float(
+            np.sum(cal_sq) / max(float(np.sum(cal_R)), 1e-12)),
+        "note": "observations are DRAWN from R(q); ratio ~1 means the realised "
+                "residual variance matches the declared covariance"}, t0)
 
     # ---------- E13: incorrect zero imputation (adversarial) ----------
     t0 = time.perf_counter()
@@ -490,8 +504,13 @@ def run_p16_experiments(seed: int = 20261130, n_reps: int = 8) -> Dict[str, Any]
         fit = VarianceComponentEstimator(method="reml", max_iter=80).fit(ds)
         return float(np.mean(pvars)), float(abs(fit.population_mean[0] - 1.0)), list(fit.notes)
 
-    pv_full, me_full, _ = _hier(0.0, seed + 1600)
-    pv_miss, me_miss, notes_miss = _hier(0.35, seed + 1600)
+    _rf = [_hier(0.0, seed + 1600 + 101 * r) for r in range(4)]
+    pv_full = float(np.mean([a[0] for a in _rf]))
+    me_full = float(np.mean([a[1] for a in _rf]))
+    _rm = [_hier(0.35, seed + 1600 + 101 * r) for r in range(4)]
+    pv_miss = float(np.mean([a[0] for a in _rm]))
+    me_miss = float(np.mean([a[1] for a in _rm]))
+    notes_miss = _rm[-1][2]
     record("exp16_hierarchical_missingness", {
         "post_var_full_mean": pv_full, "post_var_missing_mean": pv_miss,
         "inflation": pv_miss / pv_full,

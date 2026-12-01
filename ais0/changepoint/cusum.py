@@ -22,7 +22,7 @@ __all__ = ["CUSUM", "run_cusum_mean_shift"]
 
 @dataclass
 class CUSUM:
-    """Online CUSUM accumulator. Causal: update() uses only the new increment."""
+    """Online CUSUM accumulator. Causal; ``alarms`` indices are 0-BASED."""
     threshold: float
     two_sided: bool = True
     reset_on_alarm: bool = True
@@ -63,9 +63,9 @@ class CUSUM:
             self.g_neg = max(0.0, self.g_neg + ell_dn)
             down = self.g_neg > self.threshold
         if up:
-            self.alarms.append((self.n, "up"))
+            self.alarms.append((self.n - 1, "up"))
         if down:
-            self.alarms.append((self.n, "down"))
+            self.alarms.append((self.n - 1, "down"))
         if (up or down) and self.reset_on_alarm:
             self.g_pos = 0.0
             self.g_neg = 0.0

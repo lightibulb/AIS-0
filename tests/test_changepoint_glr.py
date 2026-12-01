@@ -29,3 +29,29 @@ def test_glr_variance_nonnegative():
     G = glr_variance_change_trajectory(y, np.ones(120, bool), 0.0, 1.0, min_seg=2)
     assert np.all(G >= 0.0)
     assert G.max() > 1.0
+
+def test_min_seg_actually_blocks_short_segments():
+    """Audit M14: the old test only asserted G[1] >= 0 (trivially true)."""
+    y = np.array([0.0, 10.0])
+    m = np.ones(2, bool)
+    g2 = glr_mean_shift_trajectory(y, m, 0.0, 1.0, min_seg=2)
+    g3 = glr_mean_shift_trajectory(y, m, 0.0, 1.0, min_seg=3)
+    assert g2[1] == 25.0          # n=2, ybar=5 -> 2*25/(2*1)
+    assert np.allclose(g3, 0.0)   # no segment of length >= 3 exists
+
+
+def test_glr_rejects_invalid_parameters_and_nonfinite_observed():
+    import pytest
+    y = np.zeros(4)
+    m = np.ones(4, bool)
+    for kw in ({"min_seg": 0}, {"max_window": 0}, {"var": 0.0}, {"var": float("nan")}):
+        base = dict(min_seg=2, max_window=10, var=1.0)
+        base.update(kw)
+        with pytest.raises(ValueError):
+            glr_mean_shift_trajectory(y, m, 0.0, **base)
+    bad = np.array([0.0, np.nan, 0.0, 0.0])
+    with pytest.raises(ValueError):
+        glr_mean_shift_trajectory(bad, m, 0.0, 1.0)
+    masked = m.copy()
+    masked[1] = False
+    assert np.all(np.isfinite(glr_mean_shift_trajectory(bad, masked, 0.0, 1.0)))

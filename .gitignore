@@ -9,6 +9,7 @@ dist/
 .hypothesis/
 .mypy_cache/
 .ruff_cache/
+artifacts/*.png
 examples/*.png
 .ais0-backup-*.tar.gz
 .ais0-last-backup

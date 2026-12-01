@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "generated_utc": "2026-12-01T05:18:42.731178+00:00",
+    "generated_utc": "2026-12-01T08:58:25.642593+00:00",
     "is_synthetic": true,
     "model_fingerprints": {
       "ema_T30": "92e4492aa21b4e6cb53f548d8e4f6cae7ddd3f6ebffa32d98e0cfd78f864398d",
@@ -10,7 +10,7 @@
     "phase": "P1.5",
     "seed": 20261129,
     "versions": {
-      "ais0": "1.7.0",
+      "ais0": "1.7.1",
       "numpy": "2.5.5",
       "python": "3.14.10"
     }
@@ -162,20 +162,20 @@
     },
     "is_synthetic": true,
     "runtime_seconds": {
-      "exp10_missing_and_unreliable": 4.7680631749990425,
-      "exp11_channel_confounding": 1.3975716660006583,
-      "exp12_delayed_commit": 8.093857236000986,
-      "exp13_timescale_sensitivity": 0.857097292000617,
-      "exp14_long_running_stability": 52.46533456299949,
-      "exp1_stable_baseline": 1.1751508850011305,
-      "exp2_gradual_drift": 3.1364683840001817,
-      "exp3_sudden_persistent_shift": 0.47572005199981504,
-      "exp4_temporary_event_contamination": 0.599702604000413,
-      "exp5_repeated_events": 0.6669459889999416,
-      "exp6_anchor_vs_fast": 2.939627707000909,
-      "exp7_robust_adaptation": 1.1678568229999655,
-      "exp8_oracle_vs_estimated_gating": 0.7776119260015548,
-      "exp9_correlated_observations": 23.453841970000212
+      "exp10_missing_and_unreliable": 4.6640018739999505,
+      "exp11_channel_confounding": 1.3804849469997862,
+      "exp12_delayed_commit": 7.616458382999554,
+      "exp13_timescale_sensitivity": 0.8442082809997373,
+      "exp14_long_running_stability": 59.267902478000906,
+      "exp1_stable_baseline": 1.1813582809991203,
+      "exp2_gradual_drift": 3.136892550999619,
+      "exp3_sudden_persistent_shift": 0.4735290630014788,
+      "exp4_temporary_event_contamination": 0.6009080730000278,
+      "exp5_repeated_events": 0.6659956770017743,
+      "exp6_anchor_vs_fast": 2.924196091997146,
+      "exp7_robust_adaptation": 1.182088958001259,
+      "exp8_oracle_vs_estimated_gating": 0.7786161979965982,
+      "exp9_correlated_observations": 23.427908689001924
     },
     "seed": 20261129
   }

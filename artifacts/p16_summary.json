@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "generated_utc": "2026-12-01T05:20:37.354855+00:00",
+    "generated_utc": "2026-12-01T09:00:39.200180+00:00",
     "is_synthetic": true,
     "model_fingerprints": {
       "marginal_gaussian_d2": "5cb4ab3d49994e821951d7043276f80982315acdad2815057146a53ee571a60a",
@@ -9,7 +9,7 @@
     "phase": "P1.6",
     "seed": 20261130,
     "versions": {
-      "ais0": "1.7.0",
+      "ais0": "1.7.1",
       "numpy": "2.5.5",
       "python": "3.14.10"
     }
@@ -31,7 +31,11 @@
       "P_final_combined": 0.10730515307172511,
       "P_final_perfect": 0.04524937810560446,
       "info_ratio": 0.18999803697475307,
-      "n_reps": 8
+      "mae_combined": 0.20806750711461666,
+      "mae_perfect": 0.4315780188271878,
+      "n_reps": 8,
+      "note": "observations are DRAWN from R(q); ratio ~1 means the realised residual variance matches the declared covariance",
+      "residual_calibration_ratio": 0.9772836782100438
     },
     "exp13_zero_imputation": {
       "correct_mean_err": 0.07159690811512119,
@@ -52,13 +56,14 @@
       "nominal": 0.9
     },
     "exp16_hierarchical_missingness": {
-      "inflation": 1.121209013237119,
-      "mu_err_full": 0.02539518383639594,
-      "mu_err_missing": 0.22507203252546493,
+      "inflation": 1.1081021772994522,
+      "mu_err_full": 0.032588428959135995,
+      "mu_err_missing": 0.09530290815075218,
       "post_var_full_mean": 0.15294117647058825,
-      "post_var_missing_mean": 0.17147902555391234,
+      "post_var_missing_mean": 0.16947445064579858,
       "reml_notes": [
-        "partial_rows_dropped_from_variance_fit=442",
+        "partial_rows_dropped_from_variance_fit=407",
+        "sessions_without_complete_rows_dropped=1",
         "exact EM; reml uses flat prior on mu"
       ]
     },
@@ -205,26 +210,26 @@
     "is_synthetic": true,
     "n_reps_default": 8,
     "runtime_seconds": {
-      "exp10_correlated_features_partial": 58.10038914500001,
-      "exp11_ar1_missing": 2.576354426000762,
-      "exp12_missing_plus_low_quality": 31.194908946001306,
-      "exp13_zero_imputation": 6.344711507999818,
-      "exp14_mean_imputation": 0.008094426999377902,
-      "exp15_ignoring_quality_coverage": 0.10544312500132946,
-      "exp16_hierarchical_missingness": 7.767881768000734,
-      "exp17_adaptation_missingness": 1.815529374000107,
-      "exp18_correlated_as_independent": 0.23677697899984196,
-      "exp19_recovery_after_gap": 0.2256266139993386,
-      "exp1_complete_reference": 4.963993227000174,
-      "exp20_mnar_identifiability": 0.0282325000007404,
-      "exp2_mcar_increasing_missingness": 0.03144671900008689,
-      "exp3_mar_quality": 0.09631838499990408,
-      "exp4_mnar_clipping": 0.007263228999363491,
-      "exp5_featurewise_missingness": 0.04486791700037429,
-      "exp6_fully_missing_steps": 0.056082447999870055,
-      "exp7_consecutive_gaps": 0.006871301999126445,
-      "exp8_irregular_intervals": 0.006329427000309806,
-      "exp9_heteroscedastic": 0.00801703099932638
+      "exp10_correlated_features_partial": 61.74098008099827,
+      "exp11_ar1_missing": 2.5949254160004784,
+      "exp12_missing_plus_low_quality": 32.567165924996516,
+      "exp13_zero_imputation": 6.334214475999033,
+      "exp14_mean_imputation": 0.01367744800154469,
+      "exp15_ignoring_quality_coverage": 0.11177973899975768,
+      "exp16_hierarchical_missingness": 19.583470409001166,
+      "exp17_adaptation_missingness": 2.0684764569996332,
+      "exp18_correlated_as_independent": 0.4116536459987401,
+      "exp19_recovery_after_gap": 0.2889742190018296,
+      "exp1_complete_reference": 5.318295413999294,
+      "exp20_mnar_identifiability": 0.028576144999533426,
+      "exp2_mcar_increasing_missingness": 0.02951442699850304,
+      "exp3_mar_quality": 0.09108578100131126,
+      "exp4_mnar_clipping": 0.00715921899973182,
+      "exp5_featurewise_missingness": 0.04970650999894133,
+      "exp6_fully_missing_steps": 0.10162026100078947,
+      "exp7_consecutive_gaps": 0.006896614999277517,
+      "exp8_irregular_intervals": 0.006370988998241955,
+      "exp9_heteroscedastic": 0.00581156200132682
     },
     "seed": 20261130
   }

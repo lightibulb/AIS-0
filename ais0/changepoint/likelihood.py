@@ -1,8 +1,12 @@
 """Sequential log-likelihood-ratio accumulation (stable, causal, mask-aware).
 
-The cumulative statistic S_t = sum_{i<=t} ell_i is computed online. Missing
-observations contribute ell_i = 0 (no information), never a fabricated value.
-A likelihood ratio is NOT a posterior probability; do not calibrate S_t as one.
+S_t = sum_{i<=t} ell_i is computed online. Missing observations contribute
+ell_i = 0 (no information), never a fabricated value. A likelihood ratio is NOT
+a posterior probability; do not calibrate S_t as one.
+
+Validation policy (audit H4): parameters are validated BEFORE the empty-subset
+short circuit, and non-finite values at OBSERVED positions raise instead of
+silently propagating NaN -- identical to the P1.6 marginal-likelihood rule.
 """
 from __future__ import annotations
 
@@ -19,12 +23,19 @@ def iid_gaussian_loglik(y, mask, mu, var) -> float:
     m = np.asarray(mask)
     if m.dtype != np.bool_ or m.shape != y.shape:
         raise ValueError("mask must be boolean with y's shape")
+    var = float(var)
+    if not np.isfinite(var) or var <= 0.0:
+        raise ValueError("var must be finite and > 0")
+    mu = float(mu)
+    if not np.isfinite(mu):
+        raise ValueError("mu must be finite")
     obs = y[m]
     if obs.size == 0:
         return 0.0
-    if var <= 0.0:
-        raise ValueError("var must be > 0")
-    return float(np.sum(-0.5 * (np.log(2 * np.pi) + np.log(var) + (obs - mu) ** 2 / var)))
+    if not np.all(np.isfinite(obs)):
+        bad = np.flatnonzero(m & ~np.isfinite(y)).tolist()[:10]
+        raise ValueError(f"non-finite values at observed positions: {bad}")
+    return float(np.sum(-0.5 * (np.log(2.0 * np.pi) + np.log(var) + (obs - mu) ** 2 / var)))
 
 
 def sequential_llr(y, mask, increment_fn: Callable[[int], float]) -> np.ndarray:
@@ -37,11 +48,9 @@ def sequential_llr(y, mask, increment_fn: Callable[[int], float]) -> np.ndarray:
     m = np.asarray(mask)
     if m.dtype != np.bool_ or m.shape != y.shape:
         raise ValueError("mask must be boolean with y's shape")
-    T = y.size
-    ell = np.zeros(T)
-    for t in range(T):
+    ell = np.zeros(y.size)
+    for t in range(y.size):
         if not m[t]:
-            ell[t] = 0.0
             continue
         val = float(increment_fn(t))
         if not np.isfinite(val):

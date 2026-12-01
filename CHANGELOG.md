@@ -1,4 +1,29 @@
 # Changelog
+## 1.7.1 — audit remediation: detector wiring, seed separation, evidence
+### Fixed
+- H1/H2: every two-sided CUSUM now uses the slack-corrected down increment
+  (-ell - delta^2/var). E16/E19 previously reported 100% false alarms purely
+  because the bare -ell default has POSITIVE drift under H0. E19 adds a pure-null
+  control; the tests are no longer vacuous.
+- H3: calibration uses a reserved seed base (900000) disjoint from all evaluation
+  offsets; E1/E2 previously replayed the calibration streams.
+- H4/C7: iid and marginal likelihoods validate parameters before the empty-subset
+  short circuit and reject non-finite observed values / means instead of NaN.
+- C1: P1.6 E12 now DRAWS observations from R(q); adds MAE and a residual
+  calibration ratio. C2: the figure plots real squared residuals, not jitter.
+- C8: information accounting rejects duplicate / non-integer observed_dims.
+- M4/M5: P1.7 variance panel uses the variance GLR; all 16 panels carry data.
+- M6/M7: censored ARL0 + n_false_alarms_used; Wilson CIs on every arm.
+- M8/M9/M10/M11: calibrated Bayesian threshold, paired channel/behaviour streams,
+  AR(1)-conditional arm for gradual drift, E10 labelled non-detection.
+- M12/M13/M15: Cholesky solve instead of inv; GLR parameter validation; finiteness.
+- D2/D3/D4: hygiene gate DERIVES phase coverage from committed evidence; README
+  table row for P1.7; stale auto-generated architecture block replaced.
+- L: sprt_boundaries canonical name; 0-based CUSUM alarm indices; pytest-asyncio
+  ini cruft removed; artifacts/*.png re-ignored.
+### Deferred (needs new machinery, not a patch)
+- Observed-subset predictive covariance API; three remaining adversarial demos;
+  truncated-MLE bracket expansion; reps for P1.6 E17/E19.
 
 ## 1.7.0 — P1.7 change-point detection & sequential likelihood testing
 ### Added

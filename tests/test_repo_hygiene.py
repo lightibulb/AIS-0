@@ -1,10 +1,11 @@
 """Repository hygiene gate.
 
-Every check below previously escaped to a late pipeline step (or to CI lint)
-instead of failing pytest. These gates make that impossible:
+Phase coverage is DERIVED from the committed evidence, so a new phase can never
+again slip past this gate (the P1.4/P1.5/P1.6/P1.7 audits all found the same
+hand-maintained-list lag).
 
 M1/M2  version <-> changelog consistency
-M3/M4  phase READMEs present and not stale (P1.2 .. P1.6)
+M3/M4  every phase README + README table row present and not stale
 M6/M8  CI runs every phase runner, demo, -O guard and wheel import
 N1     requirements-dev.txt agrees with the pyproject dev extra
 N3     no `import a, b` statements (ruff E401) anywhere in the repo
@@ -23,6 +24,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SOURCE_DIRS = ("ais0", "tests", "examples", "tools")
 SKIP_DIRS = {"__pycache__", ".venv", "venv", ".tmp", ".git", "dist", "build",
              ".pytest_cache", ".hypothesis", ".mypy_cache", ".ruff_cache"}
+SUBPACKAGE = {2: "observation", 3: "temporal", 4: "hierarchical",
+              5: "adaptation", 6: "missingness", 7: "changepoint"}
 
 
 def _read(rel):
@@ -45,31 +48,48 @@ def _py_files():
     return out
 
 
+def _evidence_names():
+    adir = os.path.join(ROOT, "artifacts")
+    return sorted(n for n in os.listdir(adir)
+                  if re.fullmatch(r"p1\d+_summary\.json", n))
+
+
+def _phases():
+    return sorted(int(re.fullmatch(r"p1(\d+)_summary\.json", n).group(1))
+                  for n in _evidence_names())
+
+
 def test_version_matches_changelog():
     assert "## {}".format(ais0.__version__) in _read("CHANGELOG.md"), \
         "CHANGELOG has no entry for the current version"
 
 
 def test_phase_docs_present_and_current():
-    for doc in ("P12_README.md", "P13_README.md", "P14_README.md",
-                "P15_README.md", "P16_README.md"):
-        assert os.path.isfile(os.path.join(ROOT, doc)), doc
     readme = _read("README.md")
-    for token in ("P1.3", "P1.4", "P1.5", "P1.6"):
-        assert token in readme, token
-    for pkg in ("ais0/temporal", "ais0/hierarchical", "ais0/adaptation",
-                "ais0/missingness", "ais0/changepoint"):
-        assert pkg in readme, pkg
+    phases = _phases()
+    assert phases, "no committed evidence found"
+    for n in phases:
+        assert os.path.isfile(os.path.join(ROOT, "P1%d_README.md" % n)), n
+        assert "P1.%d" % n in readme, "README missing phase P1.%d" % n
+        assert "| P1.%d |" % n in readme, "README table missing row P1.%d" % n
+        sub = SUBPACKAGE[n]
+        assert "ais0/%s" % sub in readme, sub
+        assert "demo_p1%d.py" % n in readme, n
     assert "P1.3 and later: AR(1)" not in readme
     assert "P1.4 and later: speaker baselines" not in readme
     assert "P1.5 and later: adaptation" not in readme
     assert "P1.6 and later: missingness" not in readme
-    assert "demo_p15.py" in readme and "demo_p16.py" in readme
+    assert "P1.7 and later: change-point" not in readme
+
+
+def test_readme_architecture_block_is_not_stale():
+    """The auto-generated pyvisualizer block went stale for four releases."""
+    assert "<!-- pyvisualizer:start -->" not in _read("README.md"), \
+        "stale auto-generated architecture block; use the maintained phase map"
 
 
 def test_p12_readme_does_not_defer_implemented_ar1():
-    text = _read("P12_README.md")
-    assert "AR(1)/correlated noise (P1.3)" not in text
+    assert "AR(1)/correlated noise (P1.3)" not in _read("P12_README.md")
 
 
 def test_dev_dependency_lists_agree():
@@ -92,12 +112,13 @@ def test_dev_dependency_lists_agree():
 
 def test_ci_covers_every_phase():
     ci = _read(os.path.join(".github", "workflows", "ci.yml"))
-    for token in ("tests/test_generator.py", "--strict",
-                  "ais0.temporal", "ais0.hierarchical",
-                  "ais0.adaptation", "ais0.missingness", "3.15-dev",
-                  "p12_summary.json", "p13_summary.json", "p14_summary.json",
-                  "p15_summary.json", "p16_summary.json"):
-        assert token in ci, "CI does not reference {}".format(token)
+    for token in ("tests/test_generator.py", "--strict", "3.15-dev"):
+        assert token in ci, token
+    for n in _phases():
+        assert "p1%d_summary.json" % n in ci, n
+        assert "ais0.%s" % SUBPACKAGE[n] in ci, n
+        assert "tests/run_p1%d_tests.py" % n in ci, n
+        assert "examples/demo_p1%d.py" % n in ci, n
     for fn in sorted(os.listdir(os.path.join(ROOT, "tests"))):
         if fn.startswith("run_p") and fn.endswith("_tests.py"):
             assert "tests/" + fn in ci, fn
@@ -133,16 +154,20 @@ def test_no_multiple_imports_on_one_line():
 
 
 def test_subpackages_importable():
+    import importlib
+    for n in _phases():
+        mod = importlib.import_module("ais0.%s" % SUBPACKAGE[n])
+        assert mod is not None
+    import ais0.changepoint
+    import ais0.hierarchical
+    import ais0.missingness
     import ais0.observation
     import ais0.temporal
-    import ais0.hierarchical
-    import ais0.adaptation
-    import ais0.missingness
     assert hasattr(ais0.temporal, "ScalarAR1")
     assert hasattr(ais0.observation, "GaussianObservation")
     assert hasattr(ais0.hierarchical, "SpeakerBaselineEstimator")
-    assert hasattr(ais0.adaptation, "KalmanBaselineTracker")
     assert hasattr(ais0.missingness, "marginal_gaussian_loglikelihood")
+    assert hasattr(ais0.changepoint, "run_cusum_mean_shift")
 
 
 def test_pyproject_ships_all_subpackages():
@@ -171,16 +196,14 @@ def test_committed_manifest_is_current():
                         out[rel] = h
             return out
 
-        committed = parse(os.path.join(ROOT, "MANIFEST.sha256"))
-        fresh = parse(manifest)
-        assert committed == fresh, "committed MANIFEST.sha256 is stale; regenerate it"
+        assert parse(os.path.join(ROOT, "MANIFEST.sha256")) == parse(manifest), \
+            "committed MANIFEST.sha256 is stale; regenerate it"
 
 
 def test_committed_evidence_is_wellformed_and_version_aligned():
     """E2/E4: hashes alone cannot detect stale or corrupted evidence content."""
     adir = os.path.join(ROOT, "artifacts")
-    names = sorted(n for n in os.listdir(adir)
-                   if n.startswith("p1") and n.endswith("_summary.json"))
+    names = _evidence_names()
     assert names, "no committed evidence found"
 
     def walk(obj, path):

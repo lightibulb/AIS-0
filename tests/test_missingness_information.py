@@ -41,3 +41,11 @@ def test_information_loss_ratio():
     assert information_loss_ratio(If, Ip) == pytest.approx(0.5)
     with pytest.raises(ValueError):
         information_loss_ratio(Ip, If)
+
+def test_information_rejects_duplicate_and_float_indices():
+    """Audit C8: duplicates double-counted information; floats were truncated."""
+    H, R = np.eye(2), np.eye(2)
+    with pytest.raises(ValueError):
+        gaussian_observation_information(H, R, observed_dims=[0, 0])
+    with pytest.raises(ValueError):
+        gaussian_observation_information(H, R, observed_dims=[0.9])

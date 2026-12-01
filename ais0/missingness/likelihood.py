@@ -54,6 +54,8 @@ def marginal_gaussian_logpdf(y, mean, cov, valid_mask) -> float:
     """log N(y_O; mean_O, cov_{O,O}) for a single row. Empty O -> 0.0."""
     y, m = _validate_observed(y, valid_mask)
     mean = np.asarray(mean, dtype=float).ravel()
+    if not np.all(np.isfinite(mean)):
+        raise ValueError("mean must be finite")
     cov = np.asarray(cov, dtype=float)
     d = y.size
     if mean.shape != (d,):
@@ -81,6 +83,8 @@ def marginal_gaussian_loglikelihood(Y, mean, cov, valid_mask) -> MarginalLikelih
         raise ValueError("valid_mask must be boolean with shape (T, d)")
     T, d = Y.shape
     mean = np.asarray(mean, dtype=float)
+    if not np.all(np.isfinite(mean)):
+        raise ValueError("mean must be finite")
     if mean.ndim == 1:
         if mean.shape != (d,):
             raise ValueError("mean shape mismatch")

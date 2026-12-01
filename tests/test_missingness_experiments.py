@@ -63,6 +63,8 @@ def test_all_twenty_p16_experiments():
     e12 = res["exp12_missing_plus_low_quality"]
     assert e12["P_final_combined"] > e12["P_final_perfect"]
     assert e12["info_ratio"] < 1.0
+    assert 0.7 <= e12["residual_calibration_ratio"] <= 1.3
+    assert e12["mae_combined"] > 0.0 and e12["mae_perfect"] > 0.0
 
     e13 = res["exp13_zero_imputation"]
     assert e13["zero_impute_mean_err"] > 0.6

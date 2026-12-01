@@ -56,3 +56,38 @@ def test_cusum_missing_step_contributes_zero():
 def test_cusum_invalid_threshold():
     with pytest.raises(ValueError):
         CUSUM(threshold=0.0)
+
+def test_down_arm_has_negative_drift_under_h0():
+    """Audit H1: with the slack correction the down arm must NOT drift up."""
+    import numpy as np
+    from ais0.changepoint.predictive import gaussian_mean_shift_increment
+    rng = np.random.default_rng(7)
+    y = rng.standard_normal(4000)
+    mu0, mu1, var = 0.0, 1.0, 1.0
+    slack = (mu1 - mu0) ** 2 / var
+    c = CUSUM(threshold=1e9, two_sided=True, reset_on_alarm=False)
+    for v in y:
+        ell = gaussian_mean_shift_increment(v, mu0, mu1, var)
+        c.update(ell, -ell - slack)
+    assert c.g_neg < 50.0
+    assert c.g_pos < 50.0
+
+
+def test_uncorrected_down_arm_drifts_up_under_h0():
+    """The bug itself, pinned: bare -ell has POSITIVE drift under H0."""
+    import numpy as np
+    from ais0.changepoint.predictive import gaussian_mean_shift_increment
+    rng = np.random.default_rng(7)
+    y = rng.standard_normal(4000)
+    c = CUSUM(threshold=1e9, two_sided=True, reset_on_alarm=False)
+    for v in y:
+        c.update(gaussian_mean_shift_increment(v, 0.0, 1.0, 1.0))
+    assert c.g_neg > 500.0
+
+
+def test_alarm_indices_are_zero_based():
+    import numpy as np
+    y = np.concatenate([np.zeros(10), np.full(10, 5.0)])
+    cus, _, _, first = run_cusum_mean_shift(y, np.ones(20, bool), 0.0, 1.0, 1.0, 3.0, True)
+    assert first is not None
+    assert cus.alarms and cus.alarms[0][0] == first

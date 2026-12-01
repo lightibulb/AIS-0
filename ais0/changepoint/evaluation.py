@@ -1,5 +1,12 @@
-"""Detection-performance metrics. False-alarm probability, ARL0, detection
-probability and delay are DISTINCT quantities and are never conflated."""
+"""Detection-performance metrics. False-alarm probability, run length, detection
+probability and delay are DISTINCT quantities and are never conflated.
+
+Audit M6: ``arl0`` is retained for backward compatibility but it is the
+CONDITIONAL mean alarm time among null streams that actually alarmed -- not a
+censored average run length. ``arl0_censored`` gives E[min(T_alarm, horizon)]
+over ALL null streams, and ``n_false_alarms_used`` exposes how thin the
+conditional estimate is.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -12,9 +19,9 @@ __all__ = ["wilson_ci", "DetectionSummary", "summarize_detections"]
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96):
-    """Wilson score interval for a binomial proportion."""
-    if n <= 0:
-        return (0.0, 0.0)
+    """Wilson score interval for a binomial proportion (n must be positive)."""
+    if int(n) <= 0:
+        raise ValueError("n must be positive for a Wilson interval")
     p = k / n
     denom = 1.0 + z * z / n
     center = (p + z * z / (2.0 * n)) / denom
@@ -38,6 +45,8 @@ class DetectionSummary:
     mean_delay: Optional[float] = None
     median_delay: Optional[float] = None
     arl0: Optional[float] = None
+    arl0_censored: Optional[float] = None
+    n_false_alarms_used: int = 0
     delays: List[float] = field(default_factory=list)
 
 
@@ -47,16 +56,18 @@ def summarize_detections(first_alarms, change_times, horizon) -> DetectionSummar
     horizon = end of the monitoring window (exclusive)."""
     out = DetectionSummary()
     out.n_sims = len(first_alarms)
-    null_alarms = []
-    delays = []
+    null_alarm_times: List[float] = []
+    null_censored: List[float] = []
+    delays: List[float] = []
     for fa, tau in zip(first_alarms, change_times):
         if fa is not None and fa >= horizon:
             fa = None
         if tau is None:
             out.n_null += 1
+            null_censored.append(float(fa) if fa is not None else float(horizon))
             if fa is not None:
                 out.n_false_alarm += 1
-                null_alarms.append(fa)
+                null_alarm_times.append(float(fa))
         else:
             out.n_change += 1
             if fa is None:
@@ -71,11 +82,13 @@ def summarize_detections(first_alarms, change_times, horizon) -> DetectionSummar
     if out.n_null:
         out.fa_prob = out.n_false_alarm / out.n_null
         out.fa_ci = wilson_ci(out.n_false_alarm, out.n_null)
-        out.arl0 = float(np.mean(null_alarms)) if null_alarms else None
+        out.n_false_alarms_used = len(null_alarm_times)
+        out.arl0 = float(np.mean(null_alarm_times)) if null_alarm_times else None
+        out.arl0_censored = float(np.mean(null_censored))
     if out.n_change:
         out.detect_prob = out.n_detect / out.n_change
         out.detect_ci = wilson_ci(out.n_detect, out.n_change)
-        if delays:
-            out.mean_delay = float(np.mean(delays))
-            out.median_delay = float(np.median(delays))
+    if delays:
+        out.mean_delay = float(np.mean(delays))
+        out.median_delay = float(np.median(delays))
     return out

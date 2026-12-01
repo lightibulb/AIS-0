@@ -17,9 +17,10 @@ from .likelihood import iid_gaussian_loglik, sequential_llr, cumsum_llr
 from .cusum import CUSUM, run_cusum_mean_shift
 from .glr import glr_mean_shift_trajectory, glr_variance_change_trajectory
 from .bayesian import BayesianOnlineChangePoint
-from .calibration import spirt_boundaries, calibrate_max_stat_threshold
+from .calibration import sprt_boundaries, spirt_boundaries, calibrate_max_stat_threshold
 from .evaluation import wilson_ci, DetectionSummary, summarize_detections
-from .diagnostics import run_p17_experiments
+from .diagnostics import (CALIBRATION_SEED_BASE, MAX_EVAL_SEED_OFFSET,
+                          run_p17_experiments)
 from .visualize import plot_p17_diagnostics
 
 __all__ = [
@@ -30,7 +31,8 @@ __all__ = [
     "CUSUM", "run_cusum_mean_shift",
     "glr_mean_shift_trajectory", "glr_variance_change_trajectory",
     "BayesianOnlineChangePoint",
-    "spirt_boundaries", "calibrate_max_stat_threshold",
+    "sprt_boundaries", "sprt_boundaries", "spirt_boundaries", "calibrate_max_stat_threshold",
     "wilson_ci", "DetectionSummary", "summarize_detections",
     "run_p17_experiments", "plot_p17_diagnostics",
+    "CALIBRATION_SEED_BASE", "MAX_EVAL_SEED_OFFSET",
 ]

@@ -41,7 +41,7 @@ def plot_p16_diagnostics(save_path: Optional[str] = None, show: bool = False,
     axes[0, 0].set_title("Complete vs partially observed [SYNTHETIC]")
     axes[0, 0].legend(fontsize=7)
 
-    # (0,1) MCAR / MAR / MNAR mask strips (bright = missing)
+    # (0,1) MCAR / MAR / MNAR mask strips (black = missing)
     Tm = 300
     ym = np.sin(np.arange(Tm) / 12.0) + 0.5 * rng.standard_normal(Tm)
     q_lin = np.linspace(0.05, 0.95, Tm)
@@ -59,7 +59,7 @@ def plot_p16_diagnostics(save_path: Optional[str] = None, show: bool = False,
     rates = [0.05, 0.15, 0.3, 0.45, 0.6, 0.75]
     Hm = np.stack([~mcar_mask((200,), p, rng) for p in rates]).astype(float)
     axes[0, 2].imshow(Hm, aspect="auto", cmap="gray_r", interpolation="nearest")
-    axes[0, 2].set_ylabel("feature (rate 0.05..0.75)")
+    axes[0, 2].set_ylabel("missing-rate scenario")
     axes[0, 2].set_title("Feature-wise missing heatmap [SYNTHETIC]")
 
     # (1,0) quality vs measurement variance
@@ -67,9 +67,10 @@ def plot_p16_diagnostics(save_path: Optional[str] = None, show: bool = False,
     Rt = quality_to_covariance(qg, [[0.25]], [[2.0]])[:, 0, 0]
     axes[1, 0].plot(qg, Rt, "C3-", label="R(q)")
     qs = sample_quality(300, rng)
-    axes[1, 0].scatter(qs, 0.25 + (1 - qs) * 2.0 + 0.05 * rng.standard_normal(300),
-                       s=6, alpha=0.5, label="realised")
+    axes[1, 0].scatter(qs, (np.sqrt(0.25 + (1 - qs) * 2.0) * rng.standard_normal(300)) ** 2,
+                       s=6, alpha=0.5, label="realised eps^2")
     axes[1, 0].set_xlabel("quality q")
+    axes[1, 0].set_ylabel("variance / squared residual")
     axes[1, 0].legend(fontsize=7)
     axes[1, 0].set_title("Quality vs variance [SYNTHETIC]")
 
