@@ -4,6 +4,8 @@ temporal-noise, and hierarchical speaker-baseline layers.
 ais0.adaptation (P1.5) adds baseline adaptation and multiple timescales.
 ais0.missingness (P1.6) adds missingness mechanisms, partial-observation
 likelihoods, quality-dependent covariance and information accounting.
+ais0.changepoint (P1.7) adds sequential change-point detection and
+likelihood-ratio testing.
 """
 from ._version import __version__
 from .config import (

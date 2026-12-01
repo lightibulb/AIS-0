@@ -58,7 +58,7 @@ def test_phase_docs_present_and_current():
     for token in ("P1.3", "P1.4", "P1.5", "P1.6"):
         assert token in readme, token
     for pkg in ("ais0/temporal", "ais0/hierarchical", "ais0/adaptation",
-                "ais0/missingness"):
+                "ais0/missingness", "ais0/changepoint"):
         assert pkg in readme, pkg
     assert "P1.3 and later: AR(1)" not in readme
     assert "P1.4 and later: speaker baselines" not in readme

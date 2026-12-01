@@ -1,4 +1,16 @@
 # Changelog
+
+## 1.7.0 — P1.7 change-point detection & sequential likelihood testing
+### Added
+- `ais0/changepoint/`: conditional predictive models (iid / AR(1) / multivariate),
+  sequential LLR, one/two-sided CUSUM, mean & variance GLR, Bayesian BOCPD
+  comparator, Monte-Carlo threshold calibration, FA/ARL0/delay metrics with
+  Wilson CIs, 24 controlled experiments, demo, runner, tests, 16-panel plot.
+### Notes
+- Detects statistical change only; never attributes cause. LR != posterior.
+- Conditional likelihoods used for correlated data; independence misuse shown
+  to inflate evidence (E13). Calibration/evaluation seed streams are disjoint.
+
 ## 1.6.1 — audit remediation pass 1: evidence integrity & truthful metadata
 ### Fixed
 - E2/E4: new hygiene gate `test_committed_evidence_is_wellformed_and_version_aligned`

@@ -1,0 +1,165 @@
+{
+  "_provenance": {
+    "generated_utc": "2026-12-01T05:22:50.473366+00:00",
+    "is_synthetic": true,
+    "model_fingerprints": {
+      "detector_parameters": "6a837d0bba9b04e28106ef31b7ec56c8410898c4cc48bf9f94a13c6d3b4c2553",
+      "gaussian_null": "ac878243838f326bc47568c6a3af2b7400872987210d8ea232ffca017e36953f"
+    },
+    "phase": "P1.7",
+    "seed": 20261131,
+    "versions": {
+      "ais0": "1.7.0",
+      "numpy": "2.5.5",
+      "python": "3.14.10"
+    }
+  },
+  "experiments": {
+    "cusum_calibration": {
+      "n_sims": 300,
+      "target_fa": 0.05,
+      "threshold": 7.599195124364857
+    },
+    "exp10_covariance_change": {
+      "terminal_llr_mean": 12.566457963429768
+    },
+    "exp11_correlated_false_alarms": {
+      "multivariate_fa": 0.0375,
+      "univariate_any_fa": 0.1125
+    },
+    "exp12_ar1_conditional": {
+      "mean_abs_S_cond": 16.571727145370936
+    },
+    "exp13_independence_misuse": {
+      "inflation": 8.93091313385761,
+      "mean_abs_S_cond": 16.571727145370936,
+      "mean_abs_S_iid": 148.00065561329797
+    },
+    "exp14_missing_stable": {
+      "fa_prob": 0.05
+    },
+    "exp15_missing_change": {
+      "detect_prob": 1.0,
+      "mean_delay": 18.7
+    },
+    "exp16_low_quality": {
+      "fa_quality_aware": 1.0,
+      "fa_quality_ignoring": 1.0
+    },
+    "exp17_mnar_loss": {
+      "detect_mcar": 1.0,
+      "detect_mnar": 0.0
+    },
+    "exp18_channel_like_shift": {
+      "detect_prob": 1.0,
+      "note": "detected as a statistical change; cause NOT attributed"
+    },
+    "exp19_multiple_changes": {
+      "frac_two_or_more_alarms": 1.0
+    },
+    "exp1_stable_null": {
+      "fa_ci": [
+        0.02622827414319792,
+        0.15925579893767722
+      ],
+      "fa_prob": 0.06666666666666667,
+      "n": 60
+    },
+    "exp20_short_lived": {
+      "detect_prob": 0.1,
+      "missed_rate": 0.9
+    },
+    "exp21_gradual_correlated": {
+      "detect_prob": 0.15,
+      "mean_delay": 21.333333333333332
+    },
+    "exp22_null_misspecification": {
+      "fa_clean_gaussian": 0.05,
+      "fa_heavy_tail": 1.0
+    },
+    "exp23_calibration_eval_split": {
+      "fa_at_calibrated": 0.06,
+      "fa_at_half_threshold": 0.9,
+      "threshold": 7.599195124364857
+    },
+    "exp24_method_comparison": {
+      "bayes": {
+        "delay": null,
+        "detect": 0.0
+      },
+      "cusum": {
+        "delay": 11.35,
+        "detect": 1.0
+      },
+      "glr": {
+        "delay": 11.15,
+        "detect": 1.0
+      },
+      "sprt_boundaries_log": {
+        "lower": -2.251291798606495,
+        "upper": 2.8903717578961645
+      }
+    },
+    "exp2_positive_shift": {
+      "detect_prob": 1.0,
+      "mean_delay": 14.4
+    },
+    "exp3_negative_shift": {
+      "detect_prob": 1.0,
+      "mean_delay": 12.5
+    },
+    "exp4_unknown_shift_glr": {
+      "detect_prob": 1.0,
+      "mean_delay": 14.75
+    },
+    "exp5_small_vs_large": {
+      "delay_large": 4.315789473684211,
+      "delay_small": 43.611111111111114,
+      "detect_large": 0.95,
+      "detect_small": 0.9
+    },
+    "exp6_gradual_drift": {
+      "detect_prob": 1.0,
+      "mean_delay": 24.3
+    },
+    "exp7_temporary_shift": {
+      "detect_prob": 1.0,
+      "note": "CUSUM resets toward 0 after the shift ends"
+    },
+    "exp8_variance_increase": {
+      "detect_prob": 1.0
+    },
+    "exp9_variance_decrease": {
+      "detect_prob": 0.9
+    },
+    "is_synthetic": true,
+    "runtime_seconds": {
+      "cusum_calibration": 2.8761624459984887,
+      "exp10_covariance_change": 16.22255593099908,
+      "exp11_correlated_false_alarms": 16.222565097999905,
+      "exp12_ar1_conditional": 0.2260159899997234,
+      "exp13_independence_misuse": 0.22628645900113042,
+      "exp14_missing_stable": 0.3600094789999275,
+      "exp15_missing_change": 0.36001494800075307,
+      "exp16_low_quality": 0.36984807299995737,
+      "exp17_mnar_loss": 0.35178364500097814,
+      "exp18_channel_like_shift": 0.19169562499882886,
+      "exp19_multiple_changes": 0.17644062499857682,
+      "exp1_stable_null": 0.5831214579993684,
+      "exp20_short_lived": 0.18743937500039465,
+      "exp21_gradual_correlated": 0.21466567700008454,
+      "exp22_null_misspecification": 0.37085395799840626,
+      "exp23_calibration_eval_split": 1.8653831760002504,
+      "exp24_method_comparison": 5.8555048420003,
+      "exp2_positive_shift": 0.3962954689995968,
+      "exp3_negative_shift": 0.3963032289993862,
+      "exp4_unknown_shift_glr": 3.7221232789997885,
+      "exp5_small_vs_large": 0.3929591670002992,
+      "exp6_gradual_drift": 0.19886244799999986,
+      "exp7_temporary_shift": 0.19560505200024636,
+      "exp8_variance_increase": 9.931737913000688,
+      "exp9_variance_decrease": 9.931742755999949
+    },
+    "seed": 20261131
+  }
+}
