@@ -51,7 +51,6 @@ jobs:
             tests/run_p15_tests.py \
             tests/run_p16_tests.py \
             tests/run_p17_tests.py \
-
             tests/run_p18_tests.py; do
             python "$script"
           done
