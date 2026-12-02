@@ -63,6 +63,7 @@ def evaluate_segmentation(true_ivs: Sequence[Tuple[float, float]],
         "mean_onset_err": mean_onset_err, "mean_offset_err": mean_offset_err,
         "mae_onset": mae_onset, "mae_offset": mae_offset,
         "fragmentation": frag, "merge": merge,
+        "n_true": len(true_ivs), "n_pred": len(pred_ivs),
     }
 
 
