@@ -1,6 +1,6 @@
 # AIS-0 — Ground-Truth-First Synthetic Data, Observation Models, Temporal Noise, Baselines & Adaptation
 
-Seven layered phases. P1.7 adds sequential change-point detection; no event-persistence/onset detectors yet.
+Eight layered phases. P1.8 adds vocal-event persistence, onset and offset detection; no acoustic classification yet.
 
 | phase | package | scope |
 |---|---|---|
@@ -11,8 +11,9 @@ Seven layered phases. P1.7 adds sequential change-point detection; no event-pers
 | P1.5 | `ais0/adaptation/` | baseline adaptation, timescales, gating, anchor/candidate |
 | P1.6 | `ais0/missingness/` | missingness mechanisms, partial likelihoods, quality, information |
 | P1.7 | `ais0/changepoint/` | sequential change-point detection (LLR, CUSUM, GLR, Bayesian) |
+| P1.8 | `ais0/events/` | vocal-event persistence, onset/offset, hysteresis, gap bridging |
 
-See `P12_README.md`, `P13_README.md`, `P14_README.md`, `P15_README.md`, `P16_README.md`, and `P17_README.md` for the phase-specific contracts.
+See `P12_README.md`, `P13_README.md`, `P14_README.md`, `P15_README.md`, `P16_README.md`, `P17_README.md`, `P18_README.md`, and `P18_README.md` for the phase-specific contracts.
 
 ## Layout
 - `ais0/config.py` — validated configuration dataclasses
@@ -26,9 +27,10 @@ See `P12_README.md`, `P13_README.md`, `P14_README.md`, `P15_README.md`, `P16_REA
 - `ais0/adaptation/` — P1.5 baseline adaptation, multiple timescales, anchor/candidate
 - `ais0/missingness/` — P1.6 missingness, unreliable observations, uncertainty propagation
 - `ais0/changepoint/` — P1.7 sequential change-point detection (LLR, CUSUM, GLR, Bayesian comparison)
+- `ais0/events/` — P1.8 event persistence, onset/offset detection, boundary uncertainty
 - `tools/` — snapshot writer/verifier with SHA-256 manifest
 - `tests/` — pytest suite + per-phase self-contained runners
-- `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`, `demo_p14.py`, `demo_p15.py`, `demo_p16.py`, `demo_p17.py`
+- `examples/` — `demo.py`, `demo_p12.py`, `demo_p13.py`, `demo_p14.py`, `demo_p15.py`, `demo_p16.py`, `demo_p17.py`, `demo_p18.py`
 
 ## P1.1 model
 For each time index t = 0..T-1:
@@ -75,6 +77,7 @@ python3 examples/demo_p14.py --outdir artifacts
 python3 examples/demo_p15.py --outdir artifacts
 python3 examples/demo_p16.py --outdir artifacts
 python3 examples/demo_p17.py --outdir artifacts
+python3 examples/demo_p18.py --outdir artifacts
 
     python3 tests/test_generator.py    # P1.1 self-contained runner
     python3 tests/run_p12_tests.py     # P1.2 self-contained runner
@@ -83,6 +86,7 @@ python3 tests/run_p14_tests.py     # P1.4 self-contained runner
 python3 tests/run_p15_tests.py     # P1.5 self-contained runner
 python3 tests/run_p16_tests.py     # P1.6 self-contained runner
 python3 tests/run_p17_tests.py     # P1.7 self-contained runner
+python3 tests/run_p18_tests.py     # P1.8 self-contained runner
     pytest tests/                      # full suite
     pip install -e ".[dev]"            # optional install
 
@@ -92,7 +96,7 @@ stripped assertions would make it pass vacuously.
 ## Reproducibility
 Generation deep-copies the config, so later caller edits cannot alter an
 existing dataset's provenance. `dataset.metadata` records the seed, scalars,
-`config_hash` (SHA-256), bit-generator name and library versions. The P1.2-P1.7
+`config_hash` (SHA-256), bit-generator name and library versions. The P1.2-P1.8
 demo summaries record seed, versions and model fingerprints.
 
 NumPy does not guarantee `Generator` stream stability across releases: an
@@ -124,10 +128,11 @@ oracle scoring, never for estimator input.
   change locations). See `tests/test_identifiability.py`.
 
 ## Deferred
-P1.8 and later: event persistence, onset/offset detection, channel
-identifiability, calibration and adversarial testing, DSP, and any real-audio
-pipeline. P1.7 implements sequential change-point detection (likelihood-ratio,
-CUSUM, GLR, Bayesian comparison); see P17_README.md.
+P1.9 and later: channel identifiability, calibration and adversarial testing,
+DSP, and any real-audio pipeline. P1.7 implements sequential change-point
+detection (likelihood-ratio, CUSUM, GLR, Bayesian comparison); P1.8 implements
+event persistence, onset/offset detection and boundary uncertainty; see
+P17_README.md and P18_README.md.
 Full multivariate Kalman filtering for AR(1) with missing data remains deferred;
 P1.4 marginalises missing rows by exact dense-covariance GLS and P1.6 adds the
 exact scalar AR(1) missing-observation likelihood factorisation.
@@ -143,6 +148,7 @@ exact scalar AR(1) missing-observation likelihood factorisation.
 | P1.5 adaptation | `ais0/adaptation/` | P1.1, P1.3, P1.4 |
 | P1.6 missingness & reliability | `ais0/missingness/` | P1.2-P1.5 |
 | P1.7 change-point detection | `ais0/changepoint/` | P1.3, P1.6 |
+| P1.8 event persistence | `ais0/events/` | P1.5, P1.7 |
 
 The previous auto-generated call graph went stale for four consecutive
 releases; a hygiene test now forbids re-introducing it. Regenerate a fresh

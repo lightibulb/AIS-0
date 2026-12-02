@@ -1,8 +1,8 @@
 """Repository hygiene gate.
 
 Phase coverage is DERIVED from the committed evidence, so a new phase can never
-again slip past this gate (the P1.4/P1.5/P1.6/P1.7 audits all found the same
-hand-maintained-list lag).
+again slip past this gate (the P1.4-P1.8 audits all found the same
+hand-maintained-list lag, now closed at the root via SUBPACKAGE + _phases()).
 
 M1/M2  version <-> changelog consistency
 M3/M4  every phase README + README table row present and not stale
@@ -13,6 +13,7 @@ E2/E4  committed evidence is clean JSON stamped with the CURRENT version
 --     every shipped .py file compiles; committed MANIFEST is current
 """
 import ast
+import importlib
 import json
 import math
 import os
@@ -25,7 +26,7 @@ SOURCE_DIRS = ("ais0", "tests", "examples", "tools")
 SKIP_DIRS = {"__pycache__", ".venv", "venv", ".tmp", ".git", "dist", "build",
              ".pytest_cache", ".hypothesis", ".mypy_cache", ".ruff_cache"}
 SUBPACKAGE = {2: "observation", 3: "temporal", 4: "hierarchical",
-              5: "adaptation", 6: "missingness", 7: "changepoint"}
+              5: "adaptation", 6: "missingness", 7: "changepoint", 8: "events"}
 
 
 def _read(rel):
@@ -69,6 +70,7 @@ def test_phase_docs_present_and_current():
     phases = _phases()
     assert phases, "no committed evidence found"
     for n in phases:
+        assert n in SUBPACKAGE, "phase P1.%d has no subpackage mapping; extend SUBPACKAGE" % n
         assert os.path.isfile(os.path.join(ROOT, "P1%d_README.md" % n)), n
         assert "P1.%d" % n in readme, "README missing phase P1.%d" % n
         assert "| P1.%d |" % n in readme, "README table missing row P1.%d" % n
@@ -80,10 +82,10 @@ def test_phase_docs_present_and_current():
     assert "P1.5 and later: adaptation" not in readme
     assert "P1.6 and later: missingness" not in readme
     assert "P1.7 and later: change-point" not in readme
+    assert "P1.8 and later: event persistence" not in readme
 
 
 def test_readme_architecture_block_is_not_stale():
-    """The auto-generated pyvisualizer block went stale for four releases."""
     assert "<!-- pyvisualizer:start -->" not in _read("README.md"), \
         "stale auto-generated architecture block; use the maintained phase map"
 
@@ -115,6 +117,7 @@ def test_ci_covers_every_phase():
     for token in ("tests/test_generator.py", "--strict", "3.15-dev"):
         assert token in ci, token
     for n in _phases():
+        assert n in SUBPACKAGE, "phase P1.%d has no subpackage mapping; extend SUBPACKAGE" % n
         assert "p1%d_summary.json" % n in ci, n
         assert "ais0.%s" % SUBPACKAGE[n] in ci, n
         assert "tests/run_p1%d_tests.py" % n in ci, n
@@ -140,7 +143,6 @@ def test_every_source_file_compiles():
 
 
 def test_no_multiple_imports_on_one_line():
-    """ruff E401, detected via AST so the gate needs no lint dependency."""
     offenders = []
     for path in _py_files():
         with open(path, encoding="utf-8") as fh:
@@ -154,11 +156,11 @@ def test_no_multiple_imports_on_one_line():
 
 
 def test_subpackages_importable():
-    import importlib
     for n in _phases():
-        mod = importlib.import_module("ais0.%s" % SUBPACKAGE[n])
-        assert mod is not None
+        assert n in SUBPACKAGE, "phase P1.%d has no subpackage mapping; extend SUBPACKAGE" % n
+        assert importlib.import_module("ais0.%s" % SUBPACKAGE[n]) is not None
     import ais0.changepoint
+    import ais0.events
     import ais0.hierarchical
     import ais0.missingness
     import ais0.observation
@@ -168,6 +170,7 @@ def test_subpackages_importable():
     assert hasattr(ais0.hierarchical, "SpeakerBaselineEstimator")
     assert hasattr(ais0.missingness, "marginal_gaussian_loglikelihood")
     assert hasattr(ais0.changepoint, "run_cusum_mean_shift")
+    assert hasattr(ais0.events, "EventSegmenter")
 
 
 def test_pyproject_ships_all_subpackages():
@@ -201,7 +204,6 @@ def test_committed_manifest_is_current():
 
 
 def test_committed_evidence_is_wellformed_and_version_aligned():
-    """E2/E4: hashes alone cannot detect stale or corrupted evidence content."""
     adir = os.path.join(ROOT, "artifacts")
     names = _evidence_names()
     assert names, "no committed evidence found"

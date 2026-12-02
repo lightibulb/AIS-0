@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "generated_utc": "2026-12-01T09:00:39.200180+00:00",
+    "generated_utc": "2026-12-02T12:41:41.777703+00:00",
     "is_synthetic": true,
     "model_fingerprints": {
       "marginal_gaussian_d2": "5cb4ab3d49994e821951d7043276f80982315acdad2815057146a53ee571a60a",
@@ -9,7 +9,7 @@
     "phase": "P1.6",
     "seed": 20261130,
     "versions": {
-      "ais0": "1.7.1",
+      "ais0": "1.8.1",
       "numpy": "2.5.5",
       "python": "3.14.10"
     }
@@ -210,26 +210,26 @@
     "is_synthetic": true,
     "n_reps_default": 8,
     "runtime_seconds": {
-      "exp10_correlated_features_partial": 61.74098008099827,
-      "exp11_ar1_missing": 2.5949254160004784,
-      "exp12_missing_plus_low_quality": 32.567165924996516,
-      "exp13_zero_imputation": 6.334214475999033,
-      "exp14_mean_imputation": 0.01367744800154469,
-      "exp15_ignoring_quality_coverage": 0.11177973899975768,
-      "exp16_hierarchical_missingness": 19.583470409001166,
-      "exp17_adaptation_missingness": 2.0684764569996332,
-      "exp18_correlated_as_independent": 0.4116536459987401,
-      "exp19_recovery_after_gap": 0.2889742190018296,
-      "exp1_complete_reference": 5.318295413999294,
-      "exp20_mnar_identifiability": 0.028576144999533426,
-      "exp2_mcar_increasing_missingness": 0.02951442699850304,
-      "exp3_mar_quality": 0.09108578100131126,
-      "exp4_mnar_clipping": 0.00715921899973182,
-      "exp5_featurewise_missingness": 0.04970650999894133,
-      "exp6_fully_missing_steps": 0.10162026100078947,
-      "exp7_consecutive_gaps": 0.006896614999277517,
-      "exp8_irregular_intervals": 0.006370988998241955,
-      "exp9_heteroscedastic": 0.00581156200132682
+      "exp10_correlated_features_partial": 60.793170341989025,
+      "exp11_ar1_missing": 2.6673442700121086,
+      "exp12_missing_plus_low_quality": 32.02354894700693,
+      "exp13_zero_imputation": 6.3553437999944435,
+      "exp14_mean_imputation": 0.008268436999060214,
+      "exp15_ignoring_quality_coverage": 0.10342843800026458,
+      "exp16_hierarchical_missingness": 19.899161815003026,
+      "exp17_adaptation_missingness": 1.8677651549951406,
+      "exp18_correlated_as_independent": 0.2396606769907521,
+      "exp19_recovery_after_gap": 0.23100078100105748,
+      "exp1_complete_reference": 5.30090593600471,
+      "exp20_mnar_identifiability": 0.0329317709984025,
+      "exp2_mcar_increasing_missingness": 0.03423109398863744,
+      "exp3_mar_quality": 0.08754447899991646,
+      "exp4_mnar_clipping": 0.007369009996182285,
+      "exp5_featurewise_missingness": 0.047376144997542724,
+      "exp6_fully_missing_steps": 0.07247963600093499,
+      "exp7_consecutive_gaps": 0.007011615001829341,
+      "exp8_irregular_intervals": 0.006211771004018374,
+      "exp9_heteroscedastic": 0.0092797909892397
     },
     "seed": 20261130
   }

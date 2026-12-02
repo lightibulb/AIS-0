@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "generated_utc": "2026-12-01T08:56:11.883945+00:00",
+    "generated_utc": "2026-12-02T12:44:46.065024+00:00",
     "model_fingerprints": {
       "exp1": "a0f5d631c4c9cf62812d385d2909d08e860bc1fa1b48e4533f1584e9e84626df",
       "exp2_t": "0fdeb9575490a0b54db2e20e2734063973644f504b9367c58f510839a5e27fce",
@@ -10,7 +10,7 @@
     "p11_config_hash": "569d9bcece4c536c0140f937c20e05a69f36dbf88736fbfb3853d5a83c7ee695",
     "seed": 20261128,
     "versions": {
-      "ais0": "1.7.1",
+      "ais0": "1.8.1",
       "numpy": "2.5.5",
       "python": "3.14.10"
     }

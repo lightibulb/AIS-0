@@ -1,0 +1,209 @@
+{
+  "_provenance": {
+    "generated_utc": "2026-12-02T12:44:33.358364+00:00",
+    "is_synthetic": true,
+    "model_fingerprints": {
+      "detector_parameters": "24434d72af667b72f18ffb68e0c9cfe42103f59103bddccbad36a975f3cb10ee"
+    },
+    "phase": "P1.8",
+    "seed": 20261201,
+    "versions": {
+      "ais0": "1.8.1",
+      "numpy": "2.5.5",
+      "python": "3.14.10"
+    }
+  },
+  "experiments": {
+    "exp10_closely_spaced": {
+      "precision": 0.9583333333333333,
+      "recall": 0.9
+    },
+    "exp11_overlapping": {
+      "n_pred": 1.0,
+      "n_true": 2.0,
+      "note": "single-active-state segmenter cannot emit two overlapping intervals; overlap is a documented representation limit"
+    },
+    "exp12_missing_observations": {
+      "frac_uncertain": 1.0,
+      "note": "missing neither confirms nor cancels",
+      "recall": 1.0
+    },
+    "exp13_low_quality": {
+      "f1": 1.0,
+      "recall": 1.0
+    },
+    "exp14_ar1_noise": {
+      "attenuation_factor": 0.19999999999999996,
+      "f1": 0.9791666666666666,
+      "innovation_f1": 0.1875,
+      "innovation_recall": 0.1875,
+      "n_reps": 16,
+      "note": "level statistic detects the plateau; AR(1) innovations attenuate it by (1-phi)=0.2 so the innovation arm misses it -- documented, not concealed",
+      "recall": 1.0
+    },
+    "exp15_multivariate_noise": {
+      "recall": 1.0
+    },
+    "exp16_irregular_sampling": {
+      "f1": 1.0,
+      "note": "persistence ran on elapsed time; predictions mapped onto the sampling grid before evaluation (F3)",
+      "recall": 1.0
+    },
+    "exp17_prolonged_gap": {
+      "frac_uncertain": 1.0,
+      "note": "a long gap must not be read as offset",
+      "recall": 1.0
+    },
+    "exp18_false_candidates": {
+      "null_candidates": 3.375,
+      "null_confirmed": 0.0
+    },
+    "exp19_brief_false_change": {
+      "confirmed_per_seq": 0.0,
+      "note": "persistence rejects sub-duration blips"
+    },
+    "exp1_stable_null": {
+      "candidates_per_seq": 2.625,
+      "false_confirmed_per_seq": 0.0,
+      "n_reps": 8
+    },
+    "exp20_gradual_drift": {
+      "confirmed_per_seq": 0.0,
+      "note": "slow drift stays under h_on"
+    },
+    "exp21_channel_shift": {
+      "censored_event_frac": 1.0,
+      "note": "a permanent change never confirms an offset; statistical change != bounded event"
+    },
+    "exp22_baseline_contamination": {
+      "event_gated_final_bias": 0.12625121758899183,
+      "free_adapt_final_bias": 0.6558644749587165,
+      "gating": "online_state",
+      "note": "gating uses the segmenter's LIVE confirmed-event state at each t (causal, no finalized intervals); confirmation latency leaks a few onset samples into the gated baseline. Missing samples advance the EMA clock without updating the mean."
+    },
+    "exp23_intermittent_evidence": {
+      "recall": 1.0
+    },
+    "exp24_duration_misspec": {
+      "f1": 0.9583333333333333,
+      "note": "geometric duration is an assumption, not a law",
+      "recall": 1.0
+    },
+    "exp25_boundary_uncertainty": {
+      "mean_transition_band_frames": 0.625,
+      "note": "0.2<P<0.8 frames are boundary-uncertain"
+    },
+    "exp26_online_vs_retrospective": {
+      "note": "smoothing uses future data; it is not a causal online result",
+      "online_mean_onset_err": 7.0,
+      "smooth_mean_onset_err": 0.0
+    },
+    "exp27_hysteresis_sensitivity": {
+      "h_off=0.5": {
+        "f1": 1.0,
+        "mae_offset": 2.625
+      },
+      "h_off=1.0": {
+        "f1": 1.0,
+        "mae_offset": 1.0
+      },
+      "h_off=1.8": {
+        "f1": 1.0,
+        "mae_offset": 0.0
+      }
+    },
+    "exp28_gap_bridging_sensitivity": {
+      "max_gap=1.0": {
+        "f1": 1.0,
+        "merge": 0.0
+      },
+      "max_gap=20.0": {
+        "f1": 0.5833333333333333,
+        "merge": 2.0
+      },
+      "max_gap=5.0": {
+        "f1": 0.8333333333333333,
+        "merge": 1.0
+      }
+    },
+    "exp29_missing_uncertainty": {
+      "frac_uncertain": 1.0,
+      "recall": 1.0
+    },
+    "exp2_abrupt_event": {
+      "f1": 1.0,
+      "mae_offset": 1.5,
+      "mae_onset": 0.0,
+      "recall": 1.0
+    },
+    "exp30_heavy_tail_null": {
+      "confirmed_per_seq": 0.0,
+      "note": "heavy tails inflate false events under a Gaussian evidence assumption"
+    },
+    "exp3_gradual_onset": {
+      "mean_onset_err": 35.625,
+      "note": "estimated onset is retrospective and typically later than the ramp start",
+      "recall": 1.0
+    },
+    "exp4_gradual_offset": {
+      "mean_offset_err": -6.0,
+      "recall": 1.0
+    },
+    "exp5_short_transient": {
+      "note": "persistence (min_confirm_dur) deliberately suppresses sub-duration transients; dur=2 cannot confirm",
+      "recall_dur2": 0.0,
+      "recall_dur4": 1.0,
+      "recall_dur8": 1.0
+    },
+    "exp6_long_event": {
+      "fragmentation": 1.0,
+      "recall": 1.0
+    },
+    "exp7_brief_dips": {
+      "mean_fragmentation": 1.0,
+      "note": "1.0 means one predicted event, i.e. dips bridged"
+    },
+    "exp8_short_gap_two_events": {
+      "merge": 2.0,
+      "recall": 0.5
+    },
+    "exp9_long_gap_two_events": {
+      "merge": 0.0,
+      "recall": 1.0
+    },
+    "is_synthetic": true,
+    "runtime_seconds": {
+      "exp10_closely_spaced": 0.06674708299397025,
+      "exp11_overlapping": 0.05449770799896214,
+      "exp12_missing_observations": 0.04940250000800006,
+      "exp13_low_quality": 0.05915281199850142,
+      "exp14_ar1_noise": 0.2865045830112649,
+      "exp15_multivariate_noise": 0.051347343003726564,
+      "exp16_irregular_sampling": 0.05295427099918015,
+      "exp17_prolonged_gap": 0.048395259989774786,
+      "exp18_false_candidates": 0.08473640600277577,
+      "exp19_brief_false_change": 0.0847421869984828,
+      "exp1_stable_null": 0.10893874999601394,
+      "exp20_gradual_drift": 0.04740640700038057,
+      "exp21_channel_shift": 0.04397051999694668,
+      "exp22_baseline_contamination": 0.7942471360001946,
+      "exp23_intermittent_evidence": 0.05085749999852851,
+      "exp24_duration_misspec": 0.553243072994519,
+      "exp25_boundary_uncertainty": 0.5212603120016865,
+      "exp26_online_vs_retrospective": 0.7892303120024735,
+      "exp27_hysteresis_sensitivity": 0.16617849000613205,
+      "exp28_gap_bridging_sensitivity": 0.17223421900416724,
+      "exp29_missing_uncertainty": 0.05276015600247774,
+      "exp2_abrupt_event": 0.05633619800209999,
+      "exp30_heavy_tail_null": 0.04554864499368705,
+      "exp3_gradual_onset": 0.053977239003870636,
+      "exp4_gradual_offset": 0.054305363999446854,
+      "exp5_short_transient": 0.07581088600272778,
+      "exp6_long_event": 0.053010990013717674,
+      "exp7_brief_dips": 0.05021349000162445,
+      "exp8_short_gap_two_events": 0.3252118230011547,
+      "exp9_long_gap_two_events": 0.3252188019978348
+    },
+    "seed": 20261201
+  }
+}

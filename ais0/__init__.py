@@ -6,6 +6,8 @@ ais0.missingness (P1.6) adds missingness mechanisms, partial-observation
 likelihoods, quality-dependent covariance and information accounting.
 ais0.changepoint (P1.7) adds sequential change-point detection and
 likelihood-ratio testing.
+ais0.events (P1.8) adds vocal-event persistence, onset/offset detection
+and boundary uncertainty.
 """
 from ._version import __version__
 from .config import (

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ais0"
-description = "AIS-0: ground-truth-first synthetic data (P1.1), observation models (P1.2), AR(1) temporal noise (P1.3), hierarchical speaker baselines (P1.4), baseline adaptation (P1.5), missingness & reliability (P1.6), change-point detection (P1.7)"
+description = "AIS-0: ground-truth-first synthetic data (P1.1), observation models (P1.2), AR(1) temporal noise (P1.3), hierarchical speaker baselines (P1.4), baseline adaptation (P1.5), missingness & reliability (P1.6), change-point detection (P1.7), event persistence & onset/offset (P1.8)"
 readme = "README.md"
 requires-python = ">=3.10"
 dynamic = ["version"]
@@ -23,6 +23,8 @@ version = {attr = "ais0._version.__version__"}
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"
+
 
 [tool.ruff]
 line-length = 100

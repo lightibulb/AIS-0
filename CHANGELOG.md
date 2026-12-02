@@ -1,4 +1,46 @@
 # Changelog
+## 1.8.1 — P1.8 audit remediation (all 12 findings F1-F7)
+### Fixed
+- F1: hygiene SUBPACKAGE maps P1.8 -> events (unmapped future phases fail with a
+  message, not KeyError); README table/layout/Use/architecture, pyproject
+  description and package docstring cover P1.8.
+- F2: `merge` is now excess true-event coverage per prediction (sum max(0,k-1));
+  no longer identical to `fragmentation`. E28 assertion is strict; unit tests pin
+  the two functionals apart.
+- F3: irregular-sampling evaluation maps time-domain predictions onto the sampling
+  grid (`times_to_index_intervals`); simulator exposes `true_intervals_time`.
+  HMM per-sample (frame-based) transitions documented as a limitation.
+- F4: full hysteresis — ENDING->ACTIVE rescue requires s >= h_on; the band pauses
+  the offset clock, so post-offset noise no longer drags estimated_offset ~28
+  frames late. `last_above_off_time` recorded.
+- F5: AR(1) evidence is lag-aware across gaps (phi^Delta, sigma*sqrt(1-phi^{2D}));
+  non-finite observed values/evidence/timestamps raise instead of cancelling.
+- F6: E22 gating uses the segmenter's LIVE `has_open_event` state (causal);
+  confirmation-latency leak documented.
+- F7a-d: candidate timeout (`max_candidate_dur`); finalize() rejects pending
+  candidates in UNCERTAIN; config validates h_on > 0 and uncertain_gap >= max_gap;
+  duplicate E5 comment removed; demo provenance nests detector_parameters under
+  model_fingerprints.
+### Breaking
+- `DetectedEvent.candidate_onset` removed (always equalled estimated_onset).
+- ENDING->ACTIVE rescue now requires onset-level evidence (s >= h_on).
+- EventSegmenterConfig rejects h_on <= 0 and uncertain_gap < max_gap.
+### Notes
+- All committed evidence regenerated under 1.8.1; manifest refreshed.
+
+## 1.8.0 — P1.8 vocal-event persistence, onset & offset detection
+### Added
+- `ais0/events/`: half-open interval algebra + one-to-one IoU matching, an
+  explicit causal state machine (INACTIVE/CANDIDATE/ACTIVE/ENDING/UNCERTAIN)
+  with hysteresis, time-aware persistence, gap bridging and censored events;
+  a two-state HMM giving online filtered vs retrospective smoothed event
+  probabilities; event/frame-level evaluation metrics; 30 controlled
+  experiments, demo, runner, tests and a 16-panel diagnostic figure.
+### Notes
+- Change point != event onset and return-to-baseline != confirmed offset are
+  enforced by construction and pinned by tests. Missing samples never confirm
+  or cancel; they only advance uncertainty. Detectors are strictly causal.
+
 ## 1.7.1 — audit remediation: detector wiring, seed separation, evidence
 ### Fixed
 - H1/H2: every two-sided CUSUM now uses the slack-corrected down increment
