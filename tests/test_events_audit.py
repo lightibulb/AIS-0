@@ -16,7 +16,9 @@ from ais0.events.intervals import times_to_index_intervals
 
 
 def test_merge_and_fragmentation_are_distinct():
+    # one prediction spanning two truths -> a MERGE (excess coverage = 1)
     merged = evaluate_segmentation([(0, 10), (20, 30)], [(0, 30)], 40)
+    # two disjoint predictions -> no merge, but the truths are each covered once
     split = evaluate_segmentation([(0, 10), (20, 30)], [(0, 10), (20, 30)], 40)
     assert merged["merge"] == 1 and merged["fragmentation"] == 2
     assert split["merge"] == 0 and split["fragmentation"] == 2
@@ -37,9 +39,11 @@ def test_full_hysteresis_band_pauses_and_never_rescues():
 
 
 def test_candidate_timeout_rejects_band_only_evidence():
-    cfg = EventSegmenterConfig(h_on=3.0, h_off=1.0, min_confirm_dur=10.0,
+    # F7d validation requires max_candidate_dur >= min_confirm_dur; a band-only
+    # stream accrues NO support, so the candidate times out at t-cand_onset > 3.
+    cfg = EventSegmenterConfig(h_on=3.0, h_off=1.0, min_confirm_dur=3.0,
                                max_gap=4.0, uncertain_gap=10.0, max_candidate_dur=3.0)
-    s = np.array([5, 2, 2, 2, 2, 0, 0, 0], dtype=float)
+    s = np.array([4.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 0.0], dtype=float)
     seg = EventSegmenter(cfg)
     seg.run(np.arange(s.size, dtype=float), s, np.ones(s.size, dtype=bool))
     assert seg.events == []
