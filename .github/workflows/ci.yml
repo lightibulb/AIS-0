@@ -65,7 +65,6 @@ jobs:
             "tests/run_p15_tests.py" \
             "tests/run_p16_tests.py" \
             "tests/run_p17_tests.py" \
-
             "tests/run_p18_tests.py" \
             "-m pytest tests -q"; do
             if python -O $target; then
@@ -84,7 +83,6 @@ jobs:
             examples/demo_p15.py \
             examples/demo_p16.py \
             examples/demo_p17.py \
-
             examples/demo_p18.py; do
             python "$demo" --outdir dist/evidence
           done
@@ -116,7 +114,6 @@ jobs:
             dist/evidence/p15_summary.json
             dist/evidence/p16_summary.json
             dist/evidence/p17_summary.json
-
             dist/evidence/p18_summary.json
             dist/snapshot.txt
 
